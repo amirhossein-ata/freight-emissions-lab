@@ -1,0 +1,540 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE. Not production code, not the real app.
+  Question it answers: "What are we building, and which part of the system does each screen touch?"
+  Fake in-memory data, no backend. All emission factors, costs, and transit times are placeholders.
+  Run it: open this file in a browser (double-click, or `open docs/prototypes/product-walkthrough.prototype.html`).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Emissions Prototype</title>
+<style>
+:root {
+  --bg: #f6f5f1; --surface: #ffffff; --surface-muted: #efede6; --text: #22211e; --text-muted: #6b6963;
+  --border: #dddad0; --accent: #185fa5; --accent-bg: #e6f1fb;
+  --layer1: #0f6e56; --layer1-bg: #e1f5ee; --layer2: #534ab7; --layer2-bg: #eeedfe;
+  --layer3: #993c1d; --layer3-bg: #faece7; --layer4: #993556; --layer4-bg: #fbeaf0;
+  --layer6: #185fa5; --layer6-bg: #e6f1fb; --warning: #854f0b; --warning-bg: #faeeda;
+  --good: #3b6d11; --bad: #a32d2d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a; --surface: #262624; --surface-muted: #30302d; --text: #ecebe6; --text-muted: #a3a19a;
+    --border: #3d3d39; --accent: #85b7eb; --accent-bg: #0c447c;
+    --layer1: #9fe1cb; --layer1-bg: #085041; --layer2: #cecbf6; --layer2-bg: #3c3489;
+    --layer3: #f5c4b3; --layer3-bg: #712b13; --layer4: #f4c0d1; --layer4-bg: #72243e;
+    --layer6: #b5d4f4; --layer6-bg: #0c447c; --warning: #fac775; --warning-bg: #633806;
+    --good: #97c459; --bad: #f09595;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.banner { background: var(--warning-bg); color: var(--warning); padding: 8px 16px; font-size: 13px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr) 380px; min-height: calc(100vh - 37px); }
+.app.hide-backstage { grid-template-columns: 200px minmax(0, 1fr); }
+.app.hide-backstage aside { display: none; }
+nav { border-right: 1px solid var(--border); padding: 16px 12px; }
+nav h1 { font-size: 15px; margin: 0 0 16px 4px; }
+nav button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px; border-radius: 6px; color: var(--text); font: inherit; cursor: pointer; }
+nav button.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+nav .toggles { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+nav label { display: flex; gap: 8px; align-items: center; margin: 8px 4px; cursor: pointer; }
+main { padding: 24px 32px; overflow: auto; }
+main h2 { margin: 0 0 4px; font-size: 20px; }
+.sub { color: var(--text-muted); margin: 0 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 8px; border-bottom: 1px solid var(--border); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--surface-muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+.pill.calculated { background: var(--layer1-bg); color: var(--layer1); }
+.pill.pending { background: var(--warning-bg); color: var(--warning); }
+.pill.inbound, .pill.outbound { background: var(--surface-muted); color: var(--text-muted); }
+button.primary, button.secondary { font: inherit; padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--surface); border: 0; }
+button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.field input, .field select { width: 100%; }
+.leg-row { display: grid; grid-template-columns: 40px 110px 1fr 1fr 120px 32px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.metric { background: var(--surface-muted); border-radius: 8px; padding: 12px 14px; }
+.metric .label { font-size: 12px; color: var(--text-muted); }
+.metric .value { font-size: 22px; font-weight: 600; }
+.hint { font-size: 12px; color: var(--text-muted); }
+.bar { height: 10px; border-radius: 5px; background: var(--layer3); }
+.calculating { display: flex; align-items: center; gap: 10px; padding: 16px; background: var(--warning-bg); color: var(--warning); border-radius: 8px; }
+.spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+aside { border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; max-height: calc(100vh - 37px); position: sticky; top: 0; }
+aside header { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+aside header strong { display: block; }
+.tables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.tables div { background: var(--surface-muted); border-radius: 6px; padding: 4px 6px; }
+.tables b { display: block; font-size: 14px; }
+.log { overflow: auto; padding: 8px 16px; flex: 1; font-size: 12px; }
+.log-entry { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.log-entry code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; white-space: pre-wrap; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; margin-right: 6px; font-weight: 600; }
+.tag.l1 { background: var(--layer1-bg); color: var(--layer1); }
+.tag.l2 { background: var(--layer2-bg); color: var(--layer2); }
+.tag.l3 { background: var(--layer3-bg); color: var(--layer3); }
+.tag.l4 { background: var(--layer4-bg); color: var(--layer4); }
+.tag.l6 { background: var(--layer6-bg); color: var(--layer6); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.error { color: var(--bad); font-size: 12px; margin-top: 8px; }
+@media (max-width: 1100px) {
+  .app, .app.hide-backstage { grid-template-columns: 170px minmax(0, 1fr); }
+  aside { grid-column: 1 / -1; position: static; max-height: 520px; border-left: 0; border-top: 1px solid var(--border); }
+  main { padding: 20px; }
+  .leg-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="banner">Throwaway prototype: fake data, no backend. Emission factors, costs, and transit times are placeholders. It shows the finished system: from slice 1 step 5 onward, new shipments start as "calculating".</div>
+<div class="app" id="app">
+  <nav>
+    <h1>Freight emissions</h1>
+    <button data-route="list">Shipments</button>
+    <button data-route="new">New shipment</button>
+    <button data-route="compare">Compare options</button>
+    <button data-route="report">Scope 3 report</button>
+    <div class="toggles">
+      <label><input type="checkbox" id="backstage-toggle" checked> Show behind the scenes</label>
+      <label><input type="checkbox" id="worker-toggle" checked> Emissions worker running</label>
+      <button class="secondary" id="clear-log" style="margin-top:8px;font-size:12px">Clear log</button>
+    </div>
+  </nav>
+  <main id="main"></main>
+  <aside>
+    <header>
+      <strong>Behind the scenes</strong>
+      <span class="hint">What each click does to the system, tagged by the part of the system and the slice that builds it.</span>
+      <div class="legend">
+        <span class="tag l1">REST and Postgres · slice 1</span>
+        <span class="tag l2">Kafka and outbox · slice 1</span>
+        <span class="tag l3">gRPC · slice 2</span>
+        <span class="tag l4">GraphQL · slice 3</span>
+        <span class="tag l6">Web · every slice</span>
+      </div>
+    </header>
+    <div class="tables" id="tables"></div>
+    <div class="log" id="log"></div>
+  </aside>
+</div>
+
+<script>
+const EMISSION_FACTORS = {
+  sea:  { tankToWheel: 8,   wellToWheel: 10,  detour: 1.6, costPerTonneKm: 0.039, kmPerDay: 600,  handlingDays: 4 },
+  road: { tankToWheel: 60,  wellToWheel: 75,  detour: 1.2, costPerTonneKm: 0.12,  kmPerDay: 700,  handlingDays: 1 },
+  rail: { tankToWheel: 15,  wellToWheel: 20,  detour: 1.25, costPerTonneKm: 0.08, kmPerDay: 500,  handlingDays: 2 },
+  air:  { tankToWheel: 560, wellToWheel: 680, detour: 1.1, costPerTonneKm: 0.47,  kmPerDay: 8000, handlingDays: 2 },
+};
+const TAG_LABEL = { l1: "REST and Postgres", l2: "Kafka and outbox", l3: "gRPC", l4: "GraphQL", l6: "Web" };
+const MODE_LABEL = { sea: "Sea", road: "Road", rail: "Rail", air: "Air" };
+const LOCATIONS = {
+  CNSHA: { name: "Shanghai", lat: 31.23, lon: 121.47 },
+  SGSIN: { name: "Singapore", lat: 1.29, lon: 103.85 },
+  NLRTM: { name: "Rotterdam", lat: 51.92, lon: 4.48 },
+  NLUTC: { name: "Utrecht", lat: 52.09, lon: 5.12 },
+  DEHAM: { name: "Hamburg", lat: 53.55, lon: 9.99 },
+  DEDUI: { name: "Duisburg", lat: 51.43, lon: 6.76 },
+  ITMIL: { name: "Milan", lat: 45.46, lon: 9.19 },
+  GBFXT: { name: "Felixstowe", lat: 51.96, lon: 1.35 },
+  USLAX: { name: "Los Angeles", lat: 33.74, lon: -118.27 },
+  USCHI: { name: "Chicago", lat: 41.88, lon: -87.63 },
+};
+
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+  const r = Math.random() * 16 | 0;
+  return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+}));
+
+function greatCircleKm(fromCode, toCode) {
+  const a = LOCATIONS[fromCode], b = LOCATIONS[toCode];
+  const toRadians = (d) => d * Math.PI / 180;
+  const dLat = toRadians(b.lat - a.lat), dLon = toRadians(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+function legEmissions(leg, weightKg) {
+  const tonneKm = leg.distanceKm * (weightKg / 1000);
+  const factor = EMISSION_FACTORS[leg.mode];
+  return {
+    tankToWheelKg: tonneKm * factor.tankToWheel / 1000,
+    wellToWheelKg: tonneKm * factor.wellToWheel / 1000,
+  };
+}
+
+const state = {
+  route: "list",
+  selectedShipmentId: null,
+  shipments: [],
+  outbox: [],
+  kafkaQueue: [],
+  processedEvents: 0,
+  emissionResults: 0,
+  log: [],
+  workerRunning: true,
+  pageSize: 4,
+  visibleCount: 4,
+  compare: { origin: "CNSHA", destination: "NLUTC", weightKg: 5000 },
+  report: { customer: "acme", month: "2026-11" },
+  draftLegs: [{ mode: "sea", origin: "CNSHA", destination: "NLRTM", distanceKm: 18000 }, { mode: "road", origin: "NLRTM", destination: "NLUTC", distanceKm: 60 }],
+  formError: "",
+};
+let nextShipmentNumber = 1048;
+
+function seed() {
+  const seedData = [
+    ["SHP-1042", "acme", "inbound", 5000, "2026-11-02T09:12:00Z", [["sea", "CNSHA", "NLRTM", 18000], ["road", "NLRTM", "NLUTC", 60]]],
+    ["SHP-1043", "acme", "inbound", 800, "2026-11-04T14:30:00Z", [["air", "CNSHA", "NLRTM", 9400], ["road", "NLRTM", "NLUTC", 60]]],
+    ["SHP-1044", "acme", "outbound", 12000, "2026-11-06T08:05:00Z", [["road", "NLUTC", "ITMIL", 1050]]],
+    ["SHP-1045", "northwind", "inbound", 20000, "2026-11-07T11:45:00Z", [["sea", "USLAX", "GBFXT", 15600], ["rail", "GBFXT", "DEHAM", 900]]],
+    ["SHP-1046", "acme", "inbound", 7000, "2026-10-21T10:00:00Z", [["rail", "CNSHA", "DEDUI", 11000], ["road", "DEDUI", "NLUTC", 140]]],
+    ["SHP-1047", "northwind", "outbound", 3000, "2026-10-28T16:20:00Z", [["road", "DEHAM", "NLRTM", 480]]],
+  ];
+  for (const [reference, customer, direction, weightKg, createdAt, legs] of seedData) {
+    const shipment = {
+      id: newId(), reference, customer, direction, weightKg, createdAt,
+      legs: legs.map(([mode, origin, destination, distanceKm], index) => ({ sequence: index + 1, mode, origin, destination, distanceKm })),
+      emissionsStatus: "calculated",
+    };
+    shipment.legs.forEach((leg) => Object.assign(leg, legEmissions(leg, weightKg)));
+    state.shipments.push(shipment);
+    state.emissionResults += shipment.legs.length;
+    state.processedEvents += 1;
+    state.outbox.push({ shipmentId: shipment.id, publishedAt: createdAt });
+  }
+  state.shipments.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function addLog(layer, title, detail) {
+  state.log.unshift({ layer, title, detail, time: new Date().toLocaleTimeString() });
+  state.log = state.log.slice(0, 80);
+  renderBackstage();
+}
+
+const format = (n, digits = 0) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const formatKg = (n) => n >= 1000 ? `${format(n / 1000, 2)} t` : `${format(n, 1)} kg`;
+const totals = (s) => s.legs.reduce((sum, leg) => ({ tankToWheelKg: sum.tankToWheelKg + leg.tankToWheelKg, wellToWheelKg: sum.wellToWheelKg + leg.wellToWheelKg }), { tankToWheelKg: 0, wellToWheelKg: 0 });
+const routeText = (s) => [s.legs[0].origin, ...s.legs.map((l) => l.destination)].map((c) => LOCATIONS[c].name).join(" → ");
+const encodeCursor = (s) => btoa(JSON.stringify([s.createdAt, s.id.slice(0, 8)]));
+
+function go(route, shipmentId) {
+  state.route = route;
+  if (shipmentId) state.selectedShipmentId = shipmentId;
+  render();
+}
+
+function render() {
+  document.querySelectorAll("nav button[data-route]").forEach((b) => b.classList.toggle("active", b.dataset.route === state.route || (state.route === "detail" && b.dataset.route === "list")));
+  const main = document.getElementById("main");
+  main.innerHTML = ({ list: viewList, detail: viewDetail, new: viewNew, compare: viewCompare, report: viewReport })[state.route]();
+  bindView();
+  renderBackstage();
+}
+
+function viewList() {
+  const visible = state.shipments.slice(0, state.visibleCount);
+  const rows = visible.map((s) => {
+    const t = totals(s);
+    return `<tr class="clickable" data-open="${s.id}">
+      <td><b>${s.reference}</b></td><td>${s.customer}</td><td>${routeText(s)}</td>
+      <td><span class="pill ${s.direction}">${s.direction}</span></td>
+      <td class="num">${format(s.weightKg)} kg</td>
+      <td class="num">${s.emissionsStatus === "calculated" ? formatKg(t.wellToWheelKg) : "…"}</td>
+      <td><span class="pill ${s.emissionsStatus}">${s.emissionsStatus === "calculated" ? "calculated" : "calculating"}</span></td></tr>`;
+  }).join("");
+  const more = state.visibleCount < state.shipments.length;
+  return `<h2>Shipments</h2><p class="sub">Every shipment with its well-to-wheel emissions. Click one to see its legs.</p>
+    <div class="card"><table><thead><tr><th>Reference</th><th>Customer</th><th>Route</th><th>Direction</th><th class="num">Weight</th><th class="num">Well-to-wheel CO2e</th><th>Emissions</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <span class="hint">Showing ${visible.length} of ${state.shipments.length}. Pages use a cursor, not page numbers.</span>
+      ${more ? `<button class="secondary" id="load-more">Load more</button>` : ""}
+    </div></div>
+    <button class="primary" data-go="new">New shipment</button>`;
+}
+
+function viewDetail() {
+  const s = state.shipments.find((x) => x.id === state.selectedShipmentId);
+  if (!s) return "<p>Shipment not found.</p>";
+  const t = totals(s);
+  const legRows = s.legs.map((leg) => `<tr><td>${leg.sequence}</td><td>${MODE_LABEL[leg.mode]}</td><td>${LOCATIONS[leg.origin].name} (${leg.origin})</td><td>${LOCATIONS[leg.destination].name} (${leg.destination})</td>
+    <td class="num">${format(leg.distanceKm)} km</td>
+    <td class="num">${s.emissionsStatus === "calculated" ? format(leg.tankToWheelKg, 1) : "…"}</td>
+    <td class="num">${s.emissionsStatus === "calculated" ? format(leg.wellToWheelKg, 1) : "…"}</td></tr>`).join("");
+  const emissions = s.emissionsStatus === "calculated"
+    ? `<div class="metrics">
+        <div class="metric"><div class="label">Tank-to-wheel</div><div class="value">${formatKg(t.tankToWheelKg)}</div><div class="hint">Burning the fuel</div></div>
+        <div class="metric"><div class="label">Well-to-wheel</div><div class="value">${formatKg(t.wellToWheelKg)}</div><div class="hint">Plus producing and delivering the fuel</div></div>
+        <div class="metric"><div class="label">Data quality</div><div class="value" style="font-size:16px">Default factors</div><div class="hint">Industry averages, not carrier data</div></div>
+        <div class="metric"><div class="label">Scope 3 category</div><div class="value" style="font-size:16px">Category ${s.direction === "inbound" ? 4 : 9}</div><div class="hint">${s.direction === "inbound" ? "Upstream" : "Downstream"} transport</div></div>
+      </div>`
+    : `<div class="calculating"><div class="spinner"></div><div><b>Calculating emissions…</b><br><span class="hint" style="color:inherit">The shipment is saved. The emissions worker hasn't finished yet${state.workerRunning ? "" : " (it's stopped, so this will wait until it runs again)"}. This page checks again every 2 seconds.</span></div></div><br>`;
+  return `<p><a href="#" data-go="list">← Shipments</a></p>
+    <h2>${s.reference} · ${routeText(s)}</h2>
+    <p class="sub">Customer ${s.customer} · ${s.direction} · ${format(s.weightKg)} kg · created ${new Date(s.createdAt).toLocaleString()}</p>
+    ${emissions}
+    <div class="card"><table><thead><tr><th>Leg</th><th>Mode</th><th>From</th><th>To</th><th class="num">Distance</th><th class="num">Tank-to-wheel kg CO2e</th><th class="num">Well-to-wheel kg CO2e</th></tr></thead><tbody>${legRows}</tbody></table>
+    <p class="hint">Per leg: distance × weight in tonnes × emission factor (grams per tonne-km) ÷ 1,000.</p></div>`;
+}
+
+function locationOptions(selected) {
+  return Object.entries(LOCATIONS).map(([code, l]) => `<option value="${code}" ${code === selected ? "selected" : ""}>${l.name} (${code})</option>`).join("");
+}
+
+function viewNew() {
+  const legRows = state.draftLegs.map((leg, i) => `<div class="leg-row">
+      <span class="hint">Leg ${i + 1}</span>
+      <select data-leg="${i}" data-key="mode">${Object.keys(MODE_LABEL).map((m) => `<option value="${m}" ${m === leg.mode ? "selected" : ""}>${MODE_LABEL[m]}</option>`).join("")}</select>
+      <select data-leg="${i}" data-key="origin">${locationOptions(leg.origin)}</select>
+      <select data-leg="${i}" data-key="destination">${locationOptions(leg.destination)}</select>
+      <input data-leg="${i}" data-key="distanceKm" type="number" min="1" value="${leg.distanceKm}" title="Distance in km">
+      <button class="secondary" data-remove-leg="${i}" title="Remove leg" ${state.draftLegs.length === 1 ? "disabled" : ""}>×</button>
+    </div>`).join("");
+  return `<h2>New shipment</h2><p class="sub">A shipment has a weight, a direction, and one or more legs.</p>
+    <div class="card"><div class="form-grid">
+      <div class="field"><label>Reference</label><input id="f-reference" value="SHP-${nextShipmentNumber}"></div>
+      <div class="field"><label>Customer</label><select id="f-customer"><option>acme</option><option>northwind</option></select></div>
+      <div class="field"><label>Direction</label><select id="f-direction"><option value="inbound">Inbound (Scope 3, Category 4)</option><option value="outbound">Outbound (Scope 3, Category 9)</option></select></div>
+      <div class="field"><label>Weight (kg)</label><input id="f-weight" type="number" min="1" value="5000"></div>
+    </div></div>
+    <div class="card"><b>Legs</b><p class="hint">Mode, from, to, distance in km. Changing from or to fills in a rough distance; in slice 1 the distance is sent with the request.</p>
+      ${legRows}
+      <button class="secondary" id="add-leg">Add leg</button></div>
+    <button class="primary" id="create">Create shipment</button>
+    ${state.formError ? `<div class="error">${state.formError}</div>` : ""}`;
+}
+
+function compareOptions() {
+  const { origin, destination, weightKg } = state.compare;
+  const direct = greatCircleKm(origin, destination);
+  const tonnes = weightKg / 1000;
+  const build = (name, legs) => {
+    let wellToWheelKg = 0, cost = 0, days = 0;
+    for (const [mode, km] of legs) {
+      const f = EMISSION_FACTORS[mode];
+      wellToWheelKg += km * tonnes * f.wellToWheel / 1000;
+      cost += km * tonnes * f.costPerTonneKm;
+      days += km / f.kmPerDay + f.handlingDays;
+    }
+    return { name, legs, wellToWheelKg, cost: Math.max(cost, 150), days: Math.round(days) };
+  };
+  const options = [build("Air + road", [["air", direct * EMISSION_FACTORS.air.detour], ["road", 60]])];
+  if (direct > 800) {
+    options.push(build("Sea + road", [["sea", direct * EMISSION_FACTORS.sea.detour], ["road", 60]]));
+    options.push(build("Sea + rail", [["sea", direct * EMISSION_FACTORS.sea.detour], ["rail", 80]]));
+  }
+  if (direct < 3000) options.push(build("Road", [["road", direct * EMISSION_FACTORS.road.detour]]));
+  if (direct < 12000 && direct > 300) options.push(build("Rail + road", [["rail", direct * EMISSION_FACTORS.rail.detour], ["road", 60]]));
+  return { direct, options };
+}
+
+function viewCompare() {
+  const { direct, options } = compareOptions();
+  const maxEmissions = Math.max(...options.map((o) => o.wellToWheelKg));
+  const lowest = Math.min(...options.map((o) => o.wellToWheelKg));
+  const rows = options.map((o) => `<tr><td><b>${o.name}</b><div class="hint">${o.legs.map(([m, km]) => `${MODE_LABEL[m]} ${format(km)} km`).join(" + ")}</div></td>
+      <td class="num">$${format(o.cost)}</td><td class="num">${o.days} days</td>
+      <td class="num" style="color:${o.wellToWheelKg === lowest ? "var(--good)" : o.wellToWheelKg === maxEmissions ? "var(--bad)" : "inherit"}">${formatKg(o.wellToWheelKg)}</td>
+      <td style="width:28%"><div class="bar" style="width:${Math.max(2, o.wellToWheelKg / maxEmissions * 100)}%"></div></td></tr>`).join("");
+  const { origin, destination, weightKg } = state.compare;
+  return `<h2>Compare options</h2><p class="sub">Before booking: the same freight by different modes, with cost, transit time, and emissions side by side.</p>
+    <div class="card"><div class="form-grid">
+      <div class="field"><label>From</label><select id="c-origin">${locationOptions(origin)}</select></div>
+      <div class="field"><label>To</label><select id="c-destination">${locationOptions(destination)}</select></div>
+      <div class="field"><label>Weight (kg)</label><input id="c-weight" type="number" min="1" value="${weightKg}"></div>
+      <div class="field"><label>&nbsp;</label><button class="primary" id="compare-run">Compare</button></div>
+    </div><p class="hint">Straight-line distance ${format(direct)} km. Each mode adds its own detour factor for the real route.</p></div>
+    <div class="card"><table><thead><tr><th>Option</th><th class="num">Cost</th><th class="num">Transit</th><th class="num">Well-to-wheel CO2e</th><th>Emissions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function viewReport() {
+  const { customer, month } = state.report;
+  const months = [...new Set(state.shipments.map((s) => s.createdAt.slice(0, 7)))].sort().reverse();
+  const matching = state.shipments.filter((s) => s.customer === customer && s.createdAt.startsWith(month) && s.emissionsStatus === "calculated");
+  const byCategory = { 4: 0, 9: 0 }, counts = { 4: 0, 9: 0 };
+  for (const s of matching) { const c = s.direction === "inbound" ? 4 : 9; byCategory[c] += totals(s).wellToWheelKg; counts[c] += 1; }
+  const pendingCount = state.shipments.filter((s) => s.customer === customer && s.createdAt.startsWith(month) && s.emissionsStatus !== "calculated").length;
+  const rows = matching.map((s) => `<tr class="clickable" data-open="${s.id}"><td>${s.reference}</td><td>${routeText(s)}</td><td>Category ${s.direction === "inbound" ? 4 : 9}</td><td class="num">${formatKg(totals(s).wellToWheelKg)}</td></tr>`).join("");
+  return `<h2>Scope 3 report</h2><p class="sub">What a customer's climate team needs: transport emissions per month, split by Scope 3 category.</p>
+    <div class="card"><div class="form-grid">
+      <div class="field"><label>Customer</label><select id="r-customer">${["acme", "northwind"].map((c) => `<option ${c === customer ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+      <div class="field"><label>Month</label><select id="r-month">${months.map((m) => `<option ${m === month ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+    </div></div>
+    <div class="metrics">
+      <div class="metric"><div class="label">Category 4 · upstream (inbound)</div><div class="value">${formatKg(byCategory[4])}</div><div class="hint">${counts[4]} shipments</div></div>
+      <div class="metric"><div class="label">Category 9 · downstream (outbound)</div><div class="value">${formatKg(byCategory[9])}</div><div class="hint">${counts[9]} shipments</div></div>
+    </div>
+    ${pendingCount ? `<p class="hint">${pendingCount} shipment(s) this month are still calculating and aren't counted yet.</p>` : ""}
+    <div class="card"><table><thead><tr><th>Reference</th><th>Route</th><th>Category</th><th class="num">Well-to-wheel CO2e</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="hint">No calculated shipments for this customer and month.</td></tr>`}</tbody></table></div>`;
+}
+
+function bindView() {
+  document.querySelectorAll("[data-open]").forEach((el) => el.addEventListener("click", () => {
+    addLog("l6", "Open shipment page", "");
+    addLog("l1", "GET /shipments/:id and GET /shipments/:id/emissions", `SELECT ... FROM shipments JOIN legs ... WHERE shipments.id = $1;\nSELECT ... FROM emission_results WHERE shipment_id = $1;`);
+    go("detail", el.dataset.open);
+  }));
+  document.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); go(el.dataset.go); }));
+  const loadMore = document.getElementById("load-more");
+  if (loadMore) loadMore.addEventListener("click", () => {
+    const last = state.shipments[state.visibleCount - 1];
+    const cursor = encodeCursor(last);
+    addLog("l1", `GET /shipments?after=${cursor.slice(0, 16)}…&limit=${state.pageSize}`, `-- the cursor encodes (created_at, id) of the last row shown\nSELECT ... FROM shipments\nWHERE (created_at, id) < ($1, $2)\nORDER BY created_at DESC, id DESC\nLIMIT ${state.pageSize};`);
+    state.visibleCount += state.pageSize;
+    render();
+  });
+  if (state.route === "new") bindNewForm();
+  if (state.route === "compare") {
+    document.getElementById("compare-run").addEventListener("click", () => {
+      state.compare = { origin: document.getElementById("c-origin").value, destination: document.getElementById("c-destination").value, weightKg: Number(document.getElementById("c-weight").value) || 1 };
+      addLog("l1", "POST /options/compare", `{ origin: "${state.compare.origin}", destination: "${state.compare.destination}", weightKg: ${state.compare.weightKg} }`);
+      addLog("l3", "api → calculator: CompareOptions (gRPC, deadline 500 ms)", "The user is waiting for this answer, so it's a synchronous call, not a Kafka event. Nothing is stored.");
+      render();
+    });
+  }
+  if (state.route === "report") {
+    const update = () => {
+      state.report = { customer: document.getElementById("r-customer").value, month: document.getElementById("r-month").value };
+      addLog("l4", "GraphQL query monthlyScope3Report", `SELECT customer_id, month, scope3_category, sum(well_to_wheel_kg_co2e)\nFROM monthly_scope3_emissions  -- a SQL view\nWHERE customer_id = $1 AND month = $2\nGROUP BY 1, 2, 3;`);
+      render();
+    };
+    document.getElementById("r-customer").addEventListener("change", update);
+    document.getElementById("r-month").addEventListener("change", update);
+  }
+}
+
+function bindNewForm() {
+  document.querySelectorAll("[data-leg]").forEach((el) => el.addEventListener("change", () => {
+    const leg = state.draftLegs[Number(el.dataset.leg)];
+    leg[el.dataset.key] = el.dataset.key === "distanceKm" ? Number(el.value) : el.value;
+    if (el.dataset.key !== "distanceKm" && leg.origin !== leg.destination) {
+      leg.distanceKm = Math.round(greatCircleKm(leg.origin, leg.destination) * EMISSION_FACTORS[leg.mode].detour);
+    }
+    keepFormValues(() => render());
+  }));
+  document.querySelectorAll("[data-remove-leg]").forEach((el) => el.addEventListener("click", () => {
+    state.draftLegs.splice(Number(el.dataset.removeLeg), 1);
+    keepFormValues(() => render());
+  }));
+  document.getElementById("add-leg").addEventListener("click", () => {
+    const last = state.draftLegs[state.draftLegs.length - 1];
+    state.draftLegs.push({ mode: "road", origin: last.destination, destination: last.destination === "NLUTC" ? "ITMIL" : "NLUTC", distanceKm: 100 });
+    keepFormValues(() => render());
+  });
+  document.getElementById("create").addEventListener("click", createShipment);
+}
+
+function keepFormValues(fn) {
+  const ids = ["f-reference", "f-customer", "f-direction", "f-weight"];
+  const saved = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)?.value]));
+  fn();
+  ids.forEach((id) => { if (saved[id] != null && document.getElementById(id)) document.getElementById(id).value = saved[id]; });
+}
+
+function createShipment() {
+  const weightKg = Number(document.getElementById("f-weight").value);
+  const reference = document.getElementById("f-reference").value.trim();
+  const badLeg = state.draftLegs.findIndex((l) => l.origin === l.destination || !(l.distanceKm > 0));
+  const brokenChain = state.draftLegs.findIndex((l, i) => i > 0 && state.draftLegs[i - 1].destination !== l.origin);
+  state.formError = !reference ? "Enter a reference." : !(weightKg > 0) ? "Weight must be more than 0 kg."
+    : badLeg >= 0 ? `Leg ${badLeg + 1} needs different from and to, and a distance above 0.`
+    : brokenChain >= 0 ? `Leg ${brokenChain + 1} must start where leg ${brokenChain} ends.` : "";
+  if (state.formError) {
+    addLog("l1", "POST /shipments → 400 Bad Request", `Zod validation failed: ${state.formError}\nNothing was written to the database.`);
+    keepFormValues(() => render());
+    return;
+  }
+  const shipment = {
+    id: newId(), reference, weightKg,
+    customer: document.getElementById("f-customer").value, direction: document.getElementById("f-direction").value,
+    createdAt: new Date().toISOString(), emissionsStatus: "pending",
+    legs: state.draftLegs.map((l, i) => ({ sequence: i + 1, ...l })),
+  };
+  addLog("l1", "POST /shipments → 201 Created (one transaction)", `BEGIN;\nINSERT INTO shipments (...) VALUES (...);\n${shipment.legs.map((l) => `INSERT INTO legs (shipment_id, sequence, mode, ...) VALUES ($1, ${l.sequence}, '${l.mode}', ...);`).join("\n")}`);
+  addLog("l2", "Same transaction: INSERT INTO outbox", `INSERT INTO outbox (aggregate_id, event_type, payload)\nVALUES ('${shipment.id.slice(0, 8)}…', 'shipment.created', '{...}');\nCOMMIT;\n-- shipment, legs, and event are saved together or not at all`);
+  state.shipments.unshift(shipment);
+  state.outbox.push({ shipmentId: shipment.id, publishedAt: null });
+  state.visibleCount += 1;
+  nextShipmentNumber += 1;
+  state.formError = "";
+  state.draftLegs = [{ mode: "sea", origin: "CNSHA", destination: "NLRTM", distanceKm: 18000 }, { mode: "road", origin: "NLRTM", destination: "NLUTC", distanceKm: 60 }];
+  addLog("l6", "Redirect to the shipment page, start polling", "Emissions are pending, so the page asks again every 2 seconds.");
+  go("detail", shipment.id);
+  setTimeout(() => relayOutbox(), 900);
+}
+
+function relayOutbox() {
+  const unpublished = state.outbox.filter((o) => !o.publishedAt);
+  if (!unpublished.length) return;
+  for (const row of unpublished) {
+    row.publishedAt = new Date().toISOString();
+    state.kafkaQueue.push(row.shipmentId);
+    addLog("l2", "Outbox relay publishes to Kafka", `SELECT ... FROM outbox WHERE published_at IS NULL FOR UPDATE SKIP LOCKED;\nproduce topic=shipment-events key=${row.shipmentId.slice(0, 8)}… value=shipment.created\nUPDATE outbox SET published_at = now() WHERE id = $1;`);
+  }
+  renderBackstage();
+  setTimeout(runWorker, 1600);
+}
+
+function runWorker() {
+  if (!state.workerRunning) {
+    if (state.kafkaQueue.length) addLog("l2", `Kafka holds ${state.kafkaQueue.length} message(s); the worker is stopped`, "Consumer lag is growing. Nothing is lost: the messages wait in the topic until a worker in the group reads them.");
+    return;
+  }
+  while (state.kafkaQueue.length) {
+    const shipmentId = state.kafkaQueue.shift();
+    const s = state.shipments.find((x) => x.id === shipmentId);
+    s.legs.forEach((leg) => Object.assign(leg, legEmissions(leg, s.weightKg)));
+    s.emissionsStatus = "calculated";
+    state.emissionResults += s.legs.length;
+    state.processedEvents += 1;
+    addLog("l2", `Emissions worker handles ${s.reference}`, `BEGIN;\nSELECT 1 FROM processed_events WHERE event_id = $1;  -- seen before? then skip\n${s.legs.map((l) => `INSERT INTO emission_results (leg_id, tank_to_wheel_kg_co2e, well_to_wheel_kg_co2e, data_quality) VALUES (..., ${format(l.tankToWheelKg, 1)}, ${format(l.wellToWheelKg, 1)}, 'default');`).join("\n")}\nINSERT INTO processed_events (event_id) VALUES ($1);\nCOMMIT;\n-- then commit the Kafka offset`);
+  }
+  render();
+}
+
+function renderBackstage() {
+  const pendingOutbox = state.outbox.filter((o) => !o.publishedAt).length;
+  const legsCount = state.shipments.reduce((n, s) => n + s.legs.length, 0);
+  document.getElementById("tables").innerHTML = [
+    ["shipments", state.shipments.length], ["legs", legsCount], ["emission_results", state.emissionResults],
+    ["outbox (unpublished)", pendingOutbox], ["Kafka waiting", state.kafkaQueue.length], ["processed_events", state.processedEvents],
+  ].map(([name, n]) => `<div><b>${n}</b>${name}</div>`).join("");
+  document.getElementById("log").innerHTML = state.log.length
+    ? state.log.map((e) => `<div class="log-entry"><span class="tag ${e.layer}">${TAG_LABEL[e.layer]}</span><b>${e.title}</b> <span class="hint">${e.time}</span>${e.detail ? `<br><code>${e.detail.replace(/</g, "&lt;")}</code>` : ""}</div>`).join("")
+    : `<p class="hint">Click around. Every request, SQL statement, and event shows up here.</p>`;
+}
+
+setInterval(() => {
+  if (state.route !== "detail") return;
+  const s = state.shipments.find((x) => x.id === state.selectedShipmentId);
+  if (s && s.emissionsStatus === "pending") {
+    addLog("l6", "Poll: GET /shipments/:id/emissions → status pending", "");
+    render();
+  }
+}, 2000);
+
+document.querySelectorAll("nav button[data-route]").forEach((b) => b.addEventListener("click", () => go(b.dataset.route)));
+document.getElementById("backstage-toggle").addEventListener("change", (e) => document.getElementById("app").classList.toggle("hide-backstage", !e.target.checked));
+document.getElementById("worker-toggle").addEventListener("change", (e) => {
+  state.workerRunning = e.target.checked;
+  addLog("l2", state.workerRunning ? "Emissions worker started" : "Emissions worker stopped", state.workerRunning ? "It joins the consumer group and reads from its last committed offset." : "New shipments will stay \"calculating\" until it runs again.");
+  if (state.workerRunning) setTimeout(runWorker, 800);
+});
+document.getElementById("clear-log").addEventListener("click", () => { state.log = []; renderBackstage(); });
+
+seed();
+render();
+</script>
+</body>
+</html>
