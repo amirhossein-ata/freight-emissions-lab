@@ -46,3 +46,10 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** never overwrite a result. A recalculation adds a new result with its own factor id, so a report already sent to an auditor can still be reproduced. Saving `factor_id` on every result lets us list exactly which results a wrong factor row touched.
 - **Confusing:** at the start, what a "factor" even is. It clicked once it was framed as the one unknown number in weight × distance × factor.
 - **Interview talking point:** "Results are append-only and point at the exact factor version that produced them, so corrections are restatements, not edits, and a bad factor row can be traced to every affected result."
+
+## 2026-11-15: Default vs. primary data (issue #19)
+
+- **Learned:** default data is an industry average shared by everyone; primary data is measured for one trip (a carrier's fuel figures). Results carry `data_quality` so a reader knows how far to trust the number.
+- **Learned:** the trust question again, with a twist. For distance we could derive the truth ourselves; for primary data only the carrier knows, so we can't verify it. We can only record who supplied it and label it, never treat it as our own.
+- **Learned:** modelling a distinction without using it is a legitimate choice: keep the column and its `CHECK`, send nothing through it yet, and add the trusted channel later.
+- **Interview talking point:** "I label every result with the quality of its data, and primary data enters only through an authenticated channel with its source recorded, because an unverifiable number mixed into our own results would quietly lower trust in all of them."

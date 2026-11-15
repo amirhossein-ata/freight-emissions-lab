@@ -63,3 +63,7 @@ _Avoid_: Factor revision, factor snapshot
 **Result**:
 The emissions calculated for a leg, tied to the exact factor version that produced it. A recalculation adds a new result and never replaces an old one; the newest is the current answer.
 _Avoid_: Emission record, output, calculation
+
+**Data quality**:
+A label on each result saying how its factor was obtained. Default means an industry-average factor from the factor table; primary means measured data for that specific trip, such as a carrier's fuel figures. In slice 1 every result is default.
+_Avoid_: Accuracy, confidence, data grade
