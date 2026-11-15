@@ -128,6 +128,7 @@ Step 5 is the heart of the slice: you feel exactly what changes when work moves 
 **Break it:**
 - Make the third leg insert fail inside `POST /shipments`. Check that no shipment row was left behind. Then remove the transaction and see the difference.
 - Set the pool size to 1 and fire 20 parallel requests. Watch what happens.
+- Optional: enforce "every shipment has at least one leg" with a deferred constraint trigger. Where does its error show up, and how does that compare with the Zod check? Then remove it.
 - Kill the worker after it writes results but before it commits the offset. Restart it. Did it process the event twice? Did idempotency save you?
 - Publish directly to Kafka **without** the outbox, then make the database commit fail. What's now inconsistent?
 - Run two worker instances in the same consumer group. Which partitions does each get?
