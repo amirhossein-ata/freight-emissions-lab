@@ -55,3 +55,11 @@ _Avoid_: Location id, port code, LOCODE (as a general name)
 **Distance**:
 The length in kilometres of a leg, worked out from its two locations by one swappable method and copied onto the leg when it is created, so a later change of method never alters past shipments.
 _Avoid_: Route length, mileage
+
+**Factor version**:
+One row of the emission factor table for a mode, valid from a date until the next row for that mode starts. A leg uses the version in force on its shipment date.
+_Avoid_: Factor revision, factor snapshot
+
+**Result**:
+The emissions calculated for a leg, tied to the exact factor version that produced it. A recalculation adds a new result and never replaces an old one; the newest is the current answer.
+_Avoid_: Emission record, output, calculation

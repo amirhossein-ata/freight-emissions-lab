@@ -38,3 +38,11 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** the primary key is the column everything else references, so it is the hardest to change. Real-world codes (UN/LOCODE) get corrected or retired, so locations use their own ids and a separate table of codes, and a code change touches one row.
 - **Learned:** reject unknown input instead of inventing it. A location created on the fly has no coordinates, so the whole request fails with a 422 naming every unknown code, with a foreign key as the backstop.
 - **Interview talking point:** "I snapshot calculated values onto the record so reported numbers are reproducible, and I key rows by our own ids and treat external codes as lookup data, because external standards change and keys are the hardest thing to migrate."
+
+## 2026-11-15: Which emission factor applies (issue #8)
+
+- **Learned:** an emission factor is an industry average, grams of CO2e per tonne-km for a mode (sea about 9, road about 84, air about 817). With mode as the only input, a US small truck gets the Europe truck row, so the result is roughly right, not exact.
+- **Learned:** pick the factor version in force on the shipment date, not the calculation date, so a report describes the world when the goods moved. If no version exists for that date, fail with a 422 instead of inventing a number.
+- **Learned:** never overwrite a result. A recalculation adds a new result with its own factor id, so a report already sent to an auditor can still be reproduced. Saving `factor_id` on every result lets us list exactly which results a wrong factor row touched.
+- **Confusing:** at the start, what a "factor" even is. It clicked once it was framed as the one unknown number in weight × distance × factor.
+- **Interview talking point:** "Results are append-only and point at the exact factor version that produced them, so corrections are restatements, not edits, and a bad factor row can be traced to every affected result."
