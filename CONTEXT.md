@@ -23,3 +23,7 @@ _Avoid_: Shipment number, tracking number, order id
 **Leg**:
 One stretch of a shipment's journey on a single transport mode, from one location to another. A shipment's legs are numbered from 1, and each leg starts where the previous one ended.
 _Avoid_: Segment, hop, stage
+
+**Transport mode**:
+The kind of transport a leg uses: sea, air, rail, or road. Each leg has exactly one, and emission factors are given per transport mode. New modes (such as inland waterway) may be added later.
+_Avoid_: Mode of transport, vehicle type, carrier type
