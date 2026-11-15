@@ -27,3 +27,19 @@ _Avoid_: Segment, hop, stage
 **Transport mode**:
 The kind of transport a leg uses: sea, air, rail, or road. Each leg has exactly one, and emission factors are given per transport mode. New modes (such as inland waterway) may be added later.
 _Avoid_: Mode of transport, vehicle type, carrier type
+
+**Tonne-kilometre**:
+The unit of freight work: moving one tonne of goods one kilometre. A leg's tonne-kilometres are its distance times the shipment's weight in tonnes.
+_Avoid_: tkm, ton-km, freight volume
+
+**Emission factor**:
+How much greenhouse gas one tonne-kilometre on a given transport mode produces, in grams CO2e. It has two values, tank-to-wheel and well-to-wheel, and a source that says where it came from.
+_Avoid_: Emission rate, intensity, coefficient
+
+**Tank-to-wheel**:
+The emissions released at the vehicle itself, from burning fuel. An electric train has none, so its tank-to-wheel emission factor is zero.
+_Avoid_: TTW, direct emissions, exhaust emissions
+
+**Well-to-wheel**:
+The emissions of tank-to-wheel plus those of producing and delivering the fuel or electricity. It is never smaller than tank-to-wheel.
+_Avoid_: WTW, lifecycle emissions, total emissions

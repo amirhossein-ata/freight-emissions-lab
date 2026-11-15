@@ -21,3 +21,12 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** the question to ask of a list is "what does a value know about itself, and who changes the list?" Enum: closed and ordered. `CHECK`: a label the code branches on. Lookup table: values carry data. And `text` keeps the cheap path to a lookup table open.
 - **Confusing:** whether "removal is hard" is enough reason to avoid enums when removals are rare. It isn't on its own. The realistic change is a split (`rail` into `rail_diesel` and `rail_electric`), and a split includes a removal.
 - **Interview talking point:** "I keep fixed lists as text with named CHECK constraints, or a domain when shared, and mirror them in a Zod enum with a test that keeps both in step. Enums make adding cheap but splitting and removing expensive, and the changes you actually get are splits."
+
+## 2026-11-15: Number types and units (issue #5)
+
+- **Learned:** `double precision` is a binary float, the same as a JavaScript `number` (`0.1 + 0.2 !== 0.3`); `numeric` is an exact decimal, and `pg` returns it as a string on purpose. Inputs with a known number of decimals go in `numeric`, so they read back exactly as entered.
+- **Learned:** round once, at the edge. Store results exact, sum in SQL on the exact values, and round only when displaying. Rounding each leg first makes the stored total permanently less accurate (three legs of 0.444 give 1.32, not 1.33).
+- **Learned:** a float is trustworthy to about 15 digits, and our stored results hold about 9 to 13, so per-leg math in floats is safe. The rule that follows: add up many results in SQL, never in a TypeScript loop.
+- **Learned:** zero is legitimate for emission factors and results (an electric train has no exhaust, so its tank-to-wheel is 0) but a bug for weight and distance. Well-to-wheel is never below tank-to-wheel, and a cross-column `CHECK` catches swapped values that per-column checks miss.
+- **Confusing:** the number logic and unit maths were slow to take in, especially which unit goes where. Putting the unit in every column and field name, and converting in exactly one place, is what makes it manageable.
+- **Interview talking point:** "Store exact decimals, convert units in one place, round once at the display edge, and sum in the database. Unit bugs are off by a factor of 1000 and look plausible, so I pin the formula with a hand-calculated test."
