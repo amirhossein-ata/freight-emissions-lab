@@ -30,3 +30,11 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** zero is legitimate for emission factors and results (an electric train has no exhaust, so its tank-to-wheel is 0) but a bug for weight and distance. Well-to-wheel is never below tank-to-wheel, and a cross-column `CHECK` catches swapped values that per-column checks miss.
 - **Confusing:** the number logic and unit maths were slow to take in, especially which unit goes where. Putting the unit in every column and field name, and converting in exactly one place, is what makes it manageable.
 - **Interview talking point:** "Store exact decimals, convert units in one place, round once at the display edge, and sum in the database. Unit bugs are off by a factor of 1000 and look plausible, so I pin the formula with a hand-calculated test."
+
+## 2026-11-15: Distance and locations (issue #6)
+
+- **Learned:** who supplies a number decides how far it can be trusted. A client-sent distance can be off by a factor of 16 with no error, so the API derives distance from coordinates through one swappable function and clients cannot send it.
+- **Learned:** copy a calculated value onto the row when it is created (a snapshot), and never recalculate it. That protects past reports whether the source is our formula or a third party, and whether the change is a better method or a season. A periodic refresh is safe only because of the snapshot.
+- **Learned:** the primary key is the column everything else references, so it is the hardest to change. Real-world codes (UN/LOCODE) get corrected or retired, so locations use their own ids and a separate table of codes, and a code change touches one row.
+- **Learned:** reject unknown input instead of inventing it. A location created on the fly has no coordinates, so the whole request fails with a 422 naming every unknown code, with a foreign key as the backstop.
+- **Interview talking point:** "I snapshot calculated values onto the record so reported numbers are reproducible, and I key rows by our own ids and treat external codes as lookup data, because external standards change and keys are the hardest thing to migrate."

@@ -43,3 +43,15 @@ _Avoid_: TTW, direct emissions, exhaust emissions
 **Well-to-wheel**:
 The emissions of tank-to-wheel plus those of producing and delivering the fuel or electricity. It is never smaller than tank-to-wheel.
 _Avoid_: WTW, lifecycle emissions, total emissions
+
+**Location**:
+A place a leg starts or ends, such as a port or a city, with a name and coordinates. Locations are added deliberately, never created by a shipment request.
+_Avoid_: Place, node, port, stop
+
+**Location code**:
+A short code a location is known by, such as the UN/LOCODE `NLRTM` for Rotterdam. A location can have several codes over time, and a request may name a location by any of them.
+_Avoid_: Location id, port code, LOCODE (as a general name)
+
+**Distance**:
+The length in kilometres of a leg, worked out from its two locations by one swappable method and copied onto the leg when it is created, so a later change of method never alters past shipments.
+_Avoid_: Route length, mileage
