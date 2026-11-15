@@ -1,6 +1,6 @@
 # Freight Emissions Lab
 
-A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL, Kubernetes), built to prepare for a Senior Software Engineer (Climate) interview at Flexport. **Learning comes first and the working app is a by-product.** The full brief is in `docs/brief.md`. Read the relevant layer section before starting work on that layer.
+A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL, Kubernetes), built to prepare for a Senior Software Engineer (Climate) interview at Flexport. **Learning comes first and the working app is a by-product.** The full brief is in `docs/brief.md`. The project is built as vertical slices (one user flow end to end, then the next). Read the relevant slice section before starting work on that slice.
 
 ## About the learner
 
@@ -15,11 +15,13 @@ A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL,
    - Learner writes: SQL schema and migrations, queries, domain logic (the emissions calculation), Kafka producer and consumer logic, the outbox relay, gRPC handlers, GraphQL resolvers, and the tests for all of these.
    - Claude may write: config files, Dockerfiles, docker-compose, tsconfig, lint setup, and Kubernetes YAML boilerplate. Explain any line the learner asks about.
 3. **Hints before solutions.** When the learner is stuck, give a hint first, then a bigger hint, then the answer. In review, don't rewrite their code. Point out the problem and let them fix it.
-4. **Break it on purpose.** Each layer has "break it" exercises. Have the learner run them and observe what happens before you explain.
-5. **Quiz at the end of each layer** using the "check yourself" questions. A layer isn't done until the learner can answer them without notes.
-6. **Stay in scope.** Don't add technologies or features that belong to a later layer. Keep commits small, one concept per commit.
+4. **Break it on purpose.** Each slice has "break it" exercises. Have the learner run them and observe what happens before you explain.
+5. **Quiz at the end of each slice** using the "check yourself" questions. A slice isn't done until the learner can answer them without notes.
+6. **Stay inside the current slice.** Don't add technologies or features that belong to a later slice. Keep commits small, one concept per commit.
 7. **Learning log.** At the end of each session, help add 3–5 bullets to `docs/learning-log.md`: what was learned, what was confusing, and one interview talking point.
-8. **Record decisions.** Every real choice (a library or a pattern) gets a short ADR in `docs/adr/` (see `docs/adr/0000-template.md`).
+8. **Record decisions.** Every real choice (a library or a pattern) gets a short architecture decision record (ADR) in `docs/adr/` (see `docs/adr/0000-template.md`).
+9. **Plain words over abbreviations.** In explanations, docs, code names (tables, columns, variables), and the interface, write terms out: "tank-to-wheel", not "TTW"; "tonne_km", not "tkm"; "synchronous", not "sync". Keep only abbreviations that are the normal name of a thing (SQL, CO2e, gRPC, API).
+10. **The web app is the exception to rule 2.** The web interface is the learner's strongest area, so Claude scaffolds the app shell, routing, and styling. The learner writes the data layer (codegen, queries, pending and polling logic).
 
 ## Stack
 
@@ -28,21 +30,35 @@ Node.js + TypeScript (npm workspaces), Fastify, `pg` with raw SQL, `node-pg-migr
 ## Layout
 
 ```
-apps/api               Fastify REST (Layer 1), GraphQL (Layer 4)
-apps/emissions-worker  Kafka consumer (Layer 2)
-apps/calculator        gRPC service (Layer 3)
+apps/api               Fastify REST (slice 1), GraphQL (slice 3)
+apps/emissions-worker  Kafka consumer (slice 1)
+apps/calculator        gRPC service (slice 2)
+apps/web               React app: Vite, TanStack Query; GraphQL Codegen from slice 3 (slice 1 onward)
 packages/shared        types, Zod schemas, emissions formula
-packages/proto         .proto files (Layer 3)
-infra/                 docker-compose, k8s manifests (Layer 5)
+packages/proto         .proto files (slice 2)
+infra/                 docker-compose, Kubernetes manifests (slice 4)
 docs/                  brief, ADRs, learning log
 ```
 
-Create an app or package folder only when its layer starts.
+Create an app or package folder only when its slice starts.
 
 ## Progress
 
-- [ ] Layer 1: REST API and Postgres
-- [ ] Layer 2: Kafka, outbox, emissions worker
-- [ ] Layer 3: gRPC calculator and compare-options
-- [ ] Layer 4: GraphQL and reporting
-- [ ] Layer 5: Kubernetes
+- [ ] Slice 1: Create a shipment and see its emissions (Postgres, REST, Kafka, outbox, worker, web page)
+- [ ] Slice 2: Compare options (gRPC calculator)
+- [ ] Slice 3: Shipment list and Scope 3 report (pagination, indexes, GraphQL)
+- [ ] Slice 4: Run it in Kubernetes
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues, managed with the `gh` command-line tool. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The default five labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` glossary and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
