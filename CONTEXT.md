@@ -71,3 +71,11 @@ _Avoid_: Accuracy, confidence, data grade
 **Emissions status**:
 Whether a shipment's emissions are ready: pending (the worker has not finished), calculated, or failed (the worker gave up after 3 attempts). It is stored on the shipment, and the page polls while it is pending.
 _Avoid_: Calculation state, job status, progress
+
+**Event**:
+A record that something happened to a shipment, such as its creation, sent out so that whoever needs to react can do so. An event names the shipment but does not carry its details; readers look those up, so they always see current data. Each event has a type and a version of its shape.
+_Avoid_: Message, notification, job
+
+**Event id**:
+The unique identifier of one event, created together with the shipment so that a repeat of the same event can be recognised and ignored. It identifies the event, never the shipment: a recalculation is a new event with a new id.
+_Avoid_: Message id, request id, shipment id
