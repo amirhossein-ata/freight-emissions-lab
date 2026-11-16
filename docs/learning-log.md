@@ -62,3 +62,11 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** return a concise error to the client and log everything on our side. One error shape for every failure (`code`, `message`, `errors` with a `path` per field, and a `request_id`), while the log keeps full Zod issues, database error codes and stack traces.
 - **Confusing:** I wasn't sure the third option, Zod only generating JSON schema, was a real alternative until we saw what it loses.
 - **Interview talking point:** "I use one schema as the source of truth for validation, types and docs, and one error shape for every failure. Clients get a small, stable response with a request id; the server logs the full detail, so monitoring is never trimmed to suit the frontend."
+
+## 2026-11-16: Types for REST responses (issue #20)
+
+- **Learned:** TypeScript types are a promise, not a check. Shared Zod schemas give both: the build fails when a field is renamed (the web app imports the same schema file), and `safeParse` at runtime catches version skew when an old bundle meets a newer API.
+- **Learned:** the three sources fail differently. Shared schemas fail at build time, generated types fail only if someone regenerates them, and hand-written types fail silently with `undefined` in front of a user.
+- **Learned:** tolerant is not the same as hiding. The page reports parse failures to monitoring and never crashes, but a field that fails to parse shows "unknown", never `0` or a raw value, because a wrong-looking number is worse than a missing one in a reporting product.
+- **Confusing:** I first said the shared-schema setup wouldn't fail at build time. It does; the runtime check is the second layer, for what the build cannot see.
+- **Interview talking point:** "I share Zod schemas between API and web so a contract change breaks the build, parse at runtime to catch version skew, and degrade to 'unknown' rather than guess, because in emissions reporting a plausible wrong number is the worst failure."
