@@ -67,3 +67,7 @@ _Avoid_: Emission record, output, calculation
 **Data quality**:
 A label on each result saying how its factor was obtained. Default means an industry-average factor from the factor table; primary means measured data for that specific trip, such as a carrier's fuel figures. In slice 1 every result is default.
 _Avoid_: Accuracy, confidence, data grade
+
+**Emissions status**:
+Whether a shipment's emissions are ready: pending (the worker has not finished), calculated, or failed (the worker gave up after 3 attempts). It is stored on the shipment, and the page polls while it is pending.
+_Avoid_: Calculation state, job status, progress

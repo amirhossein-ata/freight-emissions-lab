@@ -70,3 +70,12 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** tolerant is not the same as hiding. The page reports parse failures to monitoring and never crashes, but a field that fails to parse shows "unknown", never `0` or a raw value, because a wrong-looking number is worse than a missing one in a reporting product.
 - **Confusing:** I first said the shared-schema setup wouldn't fail at build time. It does; the runtime check is the second layer, for what the build cannot see.
 - **Interview talking point:** "I share Zod schemas between API and web so a contract change breaks the build, parse at runtime to catch version skew, and degrade to 'unknown' rather than guess, because in emissions reporting a plausible wrong number is the worst failure."
+
+## 2026-11-16: How "pending" is represented (issue #17)
+
+- **Learned:** inferring "pending" from "no result row" can't tell pending from failed, since both have no row. It also breaks when a recalculation adds a result to a shipment that already has one. A stored `emissions_status` makes every situation explicit.
+- **Learned:** the worker must write the result and flip the status in one transaction, otherwise the two can disagree. Storing a status trades one more thing to keep consistent for clarity.
+- **Learned:** a `200` with the status in the body beats `202` here. Both carry the same information, `202` mainly helps generic HTTP software we don't have, and it would make the status live in two places. One response schema is easier to share and parse.
+- **Learned:** retries belong where the work happens. The page can only re-read the endpoint, so automatic retries live in the worker (3 attempts, then `failed`), and the page shows a plain message.
+- **Confusing:** I first thought inference could separate failed from pending. It can't, because both look the same until you record the failure somewhere, which is a stored status.
+- **Interview talking point:** "I store the processing status explicitly instead of inferring it from missing data, because absence can't tell 'not yet' from 'never', and the endpoint always answers 200 with the status in the body so the client has one schema and one place to branch."
