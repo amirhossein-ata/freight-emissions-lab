@@ -53,3 +53,12 @@ At the end of each session, add 3–5 bullets: what I learned, what confused me,
 - **Learned:** the trust question again, with a twist. For distance we could derive the truth ourselves; for primary data only the carrier knows, so we can't verify it. We can only record who supplied it and label it, never treat it as our own.
 - **Learned:** modelling a distinction without using it is a legitimate choice: keep the column and its `CHECK`, send nothing through it yet, and add the trusted channel later.
 - **Interview talking point:** "I label every result with the quality of its data, and primary data enters only through an authenticated channel with its source recorded, because an unverifiable number mixed into our own results would quietly lower trust in all of them."
+
+## 2026-11-16: API contract and error shape (issue #10)
+
+- **Learned:** define a route's schema once and derive the rest. Validation, handler types and Swagger written separately drift apart. A Fastify type provider lets Zod validate and infer the types, and feeds the same schema to Swagger.
+- **Learned:** plain JSON schema cannot hold code. Zod refinements (like "each leg starts where the previous one ended") are functions, so a JSON-schema-only setup would skip them silently and let bad data through.
+- **Learned:** a rule that needs the database (an unknown location code) can never live in a schema in any option. It runs in the handler and joins the same list of errors.
+- **Learned:** return a concise error to the client and log everything on our side. One error shape for every failure (`code`, `message`, `errors` with a `path` per field, and a `request_id`), while the log keeps full Zod issues, database error codes and stack traces.
+- **Confusing:** I wasn't sure the third option, Zod only generating JSON schema, was a real alternative until we saw what it loses.
+- **Interview talking point:** "I use one schema as the source of truth for validation, types and docs, and one error shape for every failure. Clients get a small, stable response with a request id; the server logs the full detail, so monitoring is never trimmed to suit the frontend."
