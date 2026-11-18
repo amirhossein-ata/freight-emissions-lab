@@ -79,3 +79,15 @@ _Avoid_: Message, notification, job
 **Event id**:
 The unique identifier of one event, created together with the shipment so that a repeat of the same event can be recognised and ignored. It identifies the event, never the shipment: a recalculation is a new event with a new id.
 _Avoid_: Message id, request id, shipment id
+
+**Processed event**:
+A record that the worker has already handled one event, kept so that a repeat of the same event is skipped. It is written in the same transaction as the result, so it exists exactly when the work was done.
+_Avoid_: Seen event, deduplication record, receipt
+
+**Attempt**:
+One try by the worker to calculate the emissions for one event. Attempts are counted per event and the count is written before the try, so a crash during an attempt still counts. After 3 attempts the shipment's emissions status becomes failed.
+_Avoid_: Retry, run, execution
+
+**Dead-letter topic**:
+A separate Kafka topic, `shipment-events.dead-letter`, that receives an event the worker gave up on, with the error attached. It is a best-effort copy for people to inspect; the shipment's failed status in Postgres is the source of truth, except for events too malformed to name a shipment, which leave no other record.
+_Avoid_: Error queue, failure topic, DLQ
