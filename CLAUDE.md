@@ -38,6 +38,7 @@ apps/web               React app: Vite, TanStack Query; GraphQL Codegen from sli
 packages/shared        types, Zod schemas, emissions formula
 packages/proto         .proto files (slice 2)
 infra/                 docker-compose, Kubernetes manifests (slice 4)
+lint/                  the repo's Oxlint plugin for docs/coding-standards.md
 docs/                  brief, ADRs, learning log
 ```
 

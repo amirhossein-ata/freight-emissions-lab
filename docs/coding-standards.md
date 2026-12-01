@@ -57,6 +57,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `delete` | Remove something | `deletePublishedOutboxRow` |
 | `publish` | Send an event to Kafka | `publishShipmentEvent` |
 | `handle` | Entry point for a request or an event | `handleShipmentCreated` |
+| `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
 React components (`ShipmentPage`) and React hooks (`useShipment`) follow React's own naming and are exempt.
