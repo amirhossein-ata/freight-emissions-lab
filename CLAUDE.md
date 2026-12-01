@@ -50,6 +50,13 @@ Create an app or package folder only when its slice starts.
 - [ ] Slice 3: Shipment list and Scope 3 report (pagination, indexes, GraphQL)
 - [ ] Slice 4: Run it in Kubernetes
 
+## Git workflow
+
+- **Protected branches:** `main` and `develop`. Nobody commits or pushes to them directly; changes arrive through a reviewed PR.
+- **One branch per issue**, named `<issue number>-<short-kebab-case-summary>`, for example `29-create-shipment-endpoint`. Names follow `docs/coding-standards.md` (singular words, plain words).
+- **One PR per issue.** The PR body says `Closes #<issue number>`, so the PR, the branch and the issue link to each other.
+- Claude may commit and push on any non-protected branch without asking. Opening a PR, merging, and changing issues still need the learner's go-ahead.
+
 ## Agent skills
 
 ### Issue tracker
