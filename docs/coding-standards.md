@@ -1,6 +1,6 @@
 # Coding standards
 
-These rules apply everywhere a name or a branch appears: TypeScript, SQL, Zod schemas, JSON fields, URLs, Kafka topics, GraphQL, ADRs, issues and other docs. Where a tool can check a rule, lint enforces it; the rest is checked in review.
+These rules apply everywhere a name or a branch appears: TypeScript, SQL, Zod schemas, JSON fields, URLs, Kafka topics, GraphQL, ADRs, issues and other docs. Where a tool can check a rule, Oxlint enforces it (ADR 0013); the rest is checked in review.
 
 ## Naming
 
@@ -35,18 +35,44 @@ Ordinary English sentences in docs stay ordinary English ("a shipment has one or
 
 As in `CLAUDE.md`: `tank_to_wheel`, not `ttw`; `tonne_km`, not `tkm`.
 
+### 4. Functions start with a verb from the list
+
+Every function name starts with one of these verbs, each with one meaning. A new verb is added here, with its meaning, before it is used. Enforced by a custom rule in this repo's Oxlint plugin.
+
+| Verb | Meaning | Example |
+|---|---|---|
+| `get` | Return something that must exist; missing is an error | `getShipment` |
+| `find` | Look for something that may not exist; returns it or nothing | `findLocationByCode` |
+| `filter` | Keep the part of a list that matches | `filterCurrentResult` |
+| `calculate` | Compute a number with a formula, no side effects | `calculateEmission`, `calculateDistance` |
+| `determine` | Choose one answer by rules | `determineEmissionFactor` |
+| `generate` | Produce a new value, such as an id | `generateEventId` |
+| `build` | Assemble an object from parts | `buildShipmentResponse` |
+| `parse` | Turn unknown input into a checked, typed value | `parseShipmentRequest` |
+| `format` | Turn a value into text for people | `formatKilogram` |
+| `convert` | Turn a value into the same thing in another form or unit | `convertToCamelCase` |
+| `validate` | Check a value and return its problems | `validateLegChain` |
+| `create` | Write something new | `createShipment` |
+| `update` | Change something that exists | `updateEmissionsStatus` |
+| `delete` | Remove something | `deletePublishedOutboxRow` |
+| `publish` | Send an event to Kafka | `publishShipmentEvent` |
+| `handle` | Entry point for a request or an event | `handleShipmentCreated` |
+| `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
+
+React components (`ShipmentPage`) and React hooks (`useShipment`) follow React's own naming and are exempt.
+
 ## Control flow
 
-### 4. No ternaries
+### 5. No ternaries
 
-Use `if`/`else` instead of `condition ? a : b`. Enforced by ESLint's `no-ternary`.
+Use `if`/`else` instead of `condition ? a : b`. Enforced by Oxlint's `no-ternary`.
 
 ```ts
 // Not allowed
 const label = isPending ? "Calculating" : "Done"
 
 // Allowed
-function labelFor(isPending: boolean): string {
+function determineLabel(isPending: boolean): string {
   if (isPending) {
     return "Calculating"
   } else {
@@ -55,29 +81,29 @@ function labelFor(isPending: boolean): string {
 }
 ```
 
-### 5. Every `if` has an `else`
+### 6. Every `if` has an `else`
 
-An `if` without an `else` is not allowed, including guard clauses. An `else if` chain ends with a final `else`. Enforced by a small custom ESLint rule in this repo.
+An `if` without an `else` is not allowed, including guard clauses. An `else if` chain ends with a final `else`. Enforced by a small custom rule in this repo's Oxlint plugin.
 
-### 6. Nothing follows an `if`/`else` in the same block
+### 7. Nothing follows an `if`/`else` in the same block
 
-An `if`/`else` is the last statement of its block. Logic that would come after it goes inside the branches, or into its own function that each branch calls. Enforced by the same custom ESLint rule.
+An `if`/`else` is the last statement of its block. Logic that would come after it goes inside the branches, or into its own function that each branch calls. Enforced by the same custom rule.
 
 ```ts
 // Not allowed
 if (isValid) {
-  save()
+  createShipment()
 } else {
-  report()
+  handleRejection()
 }
-notify()
+publishShipmentEvent()
 
 // Allowed
-function handle(isValid: boolean) {
+function handleRequest(isValid: boolean) {
   if (isValid) {
-    return saveAndNotify()
+    return createAndPublishShipment()
   } else {
-    return reportAndNotify()
+    return handleRejection()
   }
 }
 ```
