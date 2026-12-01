@@ -2,11 +2,28 @@
   "name": "freight-emissions-lab",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.4",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "clean": "tsc --build --clean",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "migrate": "bun run --cwd apps/api migrate",
+    "database:up": "docker compose --file infra/docker-compose.yml up --detach --wait",
+    "database:down": "docker compose --file infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.96.0",
+    "@types/node": "24",
+    "oxlint": "^1.96.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

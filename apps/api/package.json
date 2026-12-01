@@ -1,0 +1,19 @@
+{
+  "name": "@freight-emissions-lab/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build",
+    "start": "node dist/main.js",
+    "migrate": "node-pg-migrate --migrations-dir migration --migration-file-language sql --migrations-table applied_migration"
+  },
+  "dependencies": {
+    "@freight-emissions-lab/shared": "workspace:*",
+    "node-pg-migrate": "^9.0.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10"
+  }
+}
