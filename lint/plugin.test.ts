@@ -5,7 +5,7 @@ import plugin from "./plugin.ts"
 RuleTester.describe = describe
 RuleTester.it = it
 
-const ruleTester = new RuleTester()
+const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } })
 
 function getRule(name: string) {
   const rule = plugin.rules[name]
@@ -59,5 +59,43 @@ ruleTester.run("function-name-verb", getRule("function-name-verb"), {
     { code: "function fetchShipment() {}", errors: [{ message: /"fetch", which is not in the verb list/ }] },
     { code: "const saveLeg = function () {}", errors: [{ message: /"save"/ }] },
     { code: "class Repository { loadAll() {} }", errors: [{ message: /"load"/ }] },
+  ],
+})
+
+ruleTester.run("nullable-return-name", getRule("nullable-return-name"), {
+  valid: [
+    "function findShipmentOrNull(): Shipment | null { return null }",
+    "function findShipmentOrUndefined(): Shipment | undefined { return undefined }",
+    "function findShipmentOrNullOrUndefined(): Shipment | null | undefined { return null }",
+    "async function findShipmentOrNull(): Promise<Shipment | null> { return null }",
+    "function findShipmentOrNull(a) { if (a) { return a } else { return null } }",
+    "const findLegOrUndefined = () => undefined",
+    "function getShipment(): Shipment { return shipment }",
+    "function handleRequest(): void { return }",
+    "function getAllLeg() { return [1].map(function () { return null }) }",
+    "class Repository { findLegOrNull(): Leg | null { return null } }",
+  ],
+  invalid: [
+    {
+      code: "function findShipment(): Shipment | null { return shipment }",
+      errors: [{ message: /"findShipment" can return null, so its name ends in "OrNull"/ }],
+    },
+    {
+      code: "async function findShipment(): Promise<Shipment | undefined> { return shipment }",
+      errors: [{ message: /ends in "OrUndefined"/ }],
+    },
+    {
+      code: "function findShipment(): Shipment | null | undefined { return shipment }",
+      errors: [{ message: /ends in "OrNullOrUndefined"/ }],
+    },
+    {
+      code: "function findShipment(a) { if (a) { return a } else { return null } }",
+      errors: [{ message: /ends in "OrNull"/ }],
+    },
+    { code: "const findLeg = () => undefined", errors: [{ message: /ends in "OrUndefined"/ }] },
+    {
+      code: "class Repository { findLeg(): Leg | null { return leg } }",
+      errors: [{ message: /ends in "OrNull"/ }],
+    },
   ],
 })

@@ -39,7 +39,7 @@ const nothingAfterIf = defineRule({
   create(context) {
     return {
       IfStatement(node) {
-        const allSibling = findAllSiblingStatement(node)
+        const allSibling = findAllSiblingStatementOrNull(node)
         if (allSibling === null) {
           return
         } else {
@@ -86,7 +86,63 @@ const functionNameVerb = defineRule({
   },
 })
 
-function findAllSiblingStatement(node: ESTree.IfStatement): readonly Node[] | null {
+// Rule 8: a function that can return null or undefined says so in its name.
+// Oxlint has no type information, so this reads the return type when there is
+// one, and otherwise looks for `return null` and `return undefined`.
+type NameNode = Node & { name: string }
+
+type FunctionNode = ESTree.Function | ESTree.ArrowFunctionExpression
+
+type MissingValue = {
+  isNull: boolean
+  isUndefined: boolean
+}
+
+const nullableReturnName = defineRule({
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "A function that can return null or undefined ends its name in OrNull or OrUndefined (coding standards, rule 8).",
+    },
+  },
+  create(context) {
+    // One entry per function we are inside, innermost last, collecting what its
+    // own return statements give back (not those of functions nested in it).
+    const allOpenFunction: MissingValue[] = []
+    function handleFunctionStart(): void {
+      allOpenFunction.push({ isNull: false, isUndefined: false })
+    }
+    function handleFunctionEnd(node: FunctionNode): void {
+      const fromReturnStatement = allOpenFunction.pop() ?? { isNull: false, isUndefined: false }
+      const nameNode = findNameNodeOrNull(node)
+      if (nameNode === null) {
+        return
+      } else {
+        return reportIfNameHidesMissingValue(context, nameNode, determineMissingValue(node, fromReturnStatement))
+      }
+    }
+    return {
+      FunctionDeclaration: handleFunctionStart,
+      FunctionExpression: handleFunctionStart,
+      ArrowFunctionExpression: handleFunctionStart,
+      "FunctionDeclaration:exit": handleFunctionEnd,
+      "FunctionExpression:exit": handleFunctionEnd,
+      "ArrowFunctionExpression:exit": handleFunctionEnd,
+      ReturnStatement(node) {
+        const current = allOpenFunction.at(-1)
+        if (current === undefined) {
+          return
+        } else {
+          current.isNull = current.isNull || isNullExpression(node.argument)
+          current.isUndefined = current.isUndefined || isUndefinedExpression(node.argument)
+        }
+      },
+    }
+  },
+})
+
+function findAllSiblingStatementOrNull(node: ESTree.IfStatement): readonly Node[] | null {
   const parent = node.parent
   if (parent.type === "BlockStatement" || parent.type === "Program" || parent.type === "StaticBlock") {
     return parent.body
@@ -119,8 +175,111 @@ function isFunctionExpression(node: Node | null): boolean {
   }
 }
 
+// The identifier that names a function: its own name, the variable it is
+// assigned to, or the class method it is. Returns null for unnamed functions.
+function findNameNodeOrNull(node: FunctionNode): NameNode | null {
+  const parent = node.parent
+  if (node.type === "FunctionDeclaration" && node.id !== null) {
+    return node.id
+  } else if (parent.type === "VariableDeclarator" && parent.id.type === "Identifier") {
+    return parent.id
+  } else if (parent.type === "MethodDefinition" && parent.kind === "method" && parent.key.type === "Identifier") {
+    return parent.key
+  } else {
+    return null
+  }
+}
+
+function determineMissingValue(node: FunctionNode, fromReturnStatement: MissingValue): MissingValue {
+  if (node.returnType !== null && node.returnType !== undefined) {
+    return determineMissingValueInType(node.returnType.typeAnnotation)
+  } else if (node.type === "ArrowFunctionExpression" && node.expression) {
+    return {
+      isNull: isNullExpression(node.body),
+      isUndefined: isUndefinedExpression(node.body),
+    }
+  } else {
+    return fromReturnStatement
+  }
+}
+
+function determineMissingValueInType(type: ESTree.TSType): MissingValue {
+  if (type.type === "TSUnionType") {
+    return {
+      isNull: type.types.some((member) => member.type === "TSNullKeyword"),
+      isUndefined: type.types.some((member) => member.type === "TSUndefinedKeyword"),
+    }
+  } else if (isPromiseType(type)) {
+    return determineMissingValueInType(type.typeArguments.params[0])
+  } else {
+    return { isNull: false, isUndefined: false }
+  }
+}
+
+function isPromiseType(
+  type: ESTree.TSType,
+): type is ESTree.TSTypeReference & { typeArguments: { params: [ESTree.TSType] } } {
+  if (type.type === "TSTypeReference" && type.typeName.type === "Identifier") {
+    return type.typeName.name === "Promise" && type.typeArguments?.params.length === 1
+  } else {
+    return false
+  }
+}
+
+function isNullExpression(node: Node | null): boolean {
+  if (node === null) {
+    return false
+  } else {
+    return node.type === "Literal" && node.raw === "null"
+  }
+}
+
+function isUndefinedExpression(node: Node | null): boolean {
+  if (node === null) {
+    return false
+  } else {
+    return node.type === "Identifier" && node.name === "undefined"
+  }
+}
+
+function determineRequiredSuffix(missingValue: MissingValue): string {
+  if (missingValue.isNull && missingValue.isUndefined) {
+    return "OrNullOrUndefined"
+  } else if (missingValue.isNull) {
+    return "OrNull"
+  } else if (missingValue.isUndefined) {
+    return "OrUndefined"
+  } else {
+    return ""
+  }
+}
+
+function reportIfNameHidesMissingValue(context: Context, node: NameNode, missingValue: MissingValue): void {
+  const suffix = determineRequiredSuffix(missingValue)
+  if (node.name.endsWith(suffix)) {
+    return
+  } else {
+    context.report({
+      node,
+      message:
+        `"${node.name}" can return ${formatMissingValue(missingValue)}, so its name ends in "${suffix}" ` +
+        `(coding standards, rule 8).`,
+    })
+  }
+}
+
+function formatMissingValue(missingValue: MissingValue): string {
+  if (missingValue.isNull && missingValue.isUndefined) {
+    return "null or undefined"
+  } else if (missingValue.isNull) {
+    return "null"
+  } else {
+    return "undefined"
+  }
+}
+
 function reportIfVerbNotListed(context: Context, node: Node, name: string): void {
-  const verb = determineFirstWord(name)
+  const verb = determineFirstWordOrNull(name)
   if (verb === null || allListedVerb.has(verb)) {
     return
   } else {
@@ -135,7 +294,7 @@ function reportIfVerbNotListed(context: Context, node: Node, name: string): void
 
 // The first lowercase word of a camelCase name. Returns null for names the rule
 // skips: PascalCase React components and React hooks (`useShipment`).
-function determineFirstWord(name: string): string | null {
+function determineFirstWordOrNull(name: string): string | null {
   const firstWord = /^[a-z]+/.exec(name)
   if (firstWord === null) {
     return null
@@ -170,5 +329,6 @@ export default definePlugin({
     "if-has-else": ifHasElse,
     "nothing-after-if": nothingAfterIf,
     "function-name-verb": functionNameVerb,
+    "nullable-return-name": nullableReturnName,
   },
 })
