@@ -13,7 +13,7 @@ Database columns are snake_case (`weight_kg`, `shipment_date`), and the error sh
 - **camelCase in the JSON, renamed in the API.** Idiomatic for JavaScript clients, but every query needs `AS "weightKg"` aliases or a mapping function, and request field names differ from the columns they are inserted into.
 - **snake_case in the JSON, renamed to camelCase in the web data layer**, either:
   - with **one hand-written Zod `.transform` per schema**: explicit and fully typed, but every field name is written twice; or
-  - with **one generic helper** that converts every key and a type that does the same: written once, but the type is tricky and nested lists such as `legs` are easy to get wrong.
+  - with **one generic helper** that converts every key and a type that does the same: written once, but the type is tricky and nested lists such as `all_leg` are easy to get wrong.
 - **camelCase through automatic conversion of every database row.** Least typing, but it hides the mapping, which is the thing this project is here to see.
 
 ## Decision
@@ -24,6 +24,6 @@ The API speaks snake_case. The shared schemas in `packages/shared` describe the 
 
 - Renaming a field in a shared schema still breaks the web build ([ADR 0005](0005-web-app-uses-shared-zod-schemas-for-response-types.md)), because the transform reads the snake_case name.
 - The transform must stay out of the shared schema: the Fastify type provider serialises responses through that schema, so a rename there would make the API send camelCase too. Check this against the installed version.
-- Error `path`s stay snake_case (`weight_kg`, `legs.0.mode`), so the web form keeps one map from wire paths to its own field names to place each message.
+- Error `path`s stay snake_case (`weight_kg`, `all_leg.0.mode`), so the web form keeps one map from wire paths to its own field names to place each message.
 - With about three response shapes in slice 1, writing each field twice is cheap. Revisit with the generic helper if the number of schemas makes it repetitive.
 - GraphQL in slice 3 is conventionally camelCase, so a second naming decision will come up there.

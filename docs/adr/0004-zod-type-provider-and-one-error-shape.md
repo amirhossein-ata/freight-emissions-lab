@@ -29,16 +29,16 @@ Every error response, whatever the status, has this shape:
   "code": "validation_failed",
   "message": "The request has 2 problems.",
   "request_id": "req-1a2b3c",
-  "errors": [
+  "all_error": [
     { "path": "weight_kg", "code": "too_small", "message": "Must be greater than 0" },
-    { "path": "legs.0.origin", "code": "unknown_location_code", "message": "No location with code NLXXX" }
+    { "path": "all_leg.0.origin", "code": "unknown_location_code", "message": "No location with code NLXXX" }
   ]
 }
 ```
 
 - `code` is a stable string for the kind of failure; the status alone cannot tell two 422s apart. `message` is a sentence the web page can show on its own when it has no field to attach it to.
-- `errors` is present only for failures about fields. `path` uses dots and list positions, as Zod does (`legs.0.origin`). All problems are collected and returned together: Zod's own issues, plus the unknown location codes the handler gathers.
-- Not found and server errors use the same shape without `errors`. A server error returns only a generic `message`, never internals.
+- `all_error` is present only for failures about fields. `path` uses dots and list positions, as Zod does (`all_leg.0.origin`). All problems are collected and returned together: Zod's own issues, plus the unknown location codes the handler gathers.
+- Not found and server errors use the same shape without `all_error`. A server error returns only a generic `message`, never internals.
 - `request_id` is the id Fastify already gives each request. It ties a response to its log line.
 
 **What we return is deliberately smaller than what we log.** The log line for a failed request carries everything useful for monitoring: the request id, route, status, the full list of Zod issues, the database error code, the stack trace for server errors, and the identifiers involved. The response never trims what we log; it only chooses what the web app needs.
@@ -47,7 +47,7 @@ Every error response, whatever the status, has this shape:
 
 - One schema change updates validation, handler types and the documentation together.
 - The web app writes one error parser and can place field errors by `path`.
-- Rules that need the database, such as unknown location codes, run in the handler after validation and join the same `errors` list.
+- Rules that need the database, such as unknown location codes, run in the handler after validation and join the same `all_error` list.
 - Server error details cannot leak to clients, and support can find the full detail from the `request_id` a user reports.
 - A custom error shape gets no help from tools that understand RFC 9457. Revisit if the API gains outside consumers.
 - Revisit if the official type provider stops tracking Zod or Fastify releases.

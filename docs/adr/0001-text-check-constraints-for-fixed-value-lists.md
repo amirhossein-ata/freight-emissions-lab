@@ -22,4 +22,4 @@ Fixed value lists are `text` with a named `CHECK` constraint. A list used on mor
 - Each list exists twice: in SQL, and as a `z.enum` in `packages/shared`, which is what TypeScript and request validation use. Both are written by hand, and an integration test keeps them in step: every Zod value must insert successfully, and a value outside the list must fail with a constraint error. Migrations are never generated from TypeScript, because they must stay frozen history.
 - Constraints are named explicitly (for example `shipments_direction_check`) so migrations can drop and replace them by a known name.
 - We give up the declared-order sorting of enums, which none of these lists needs.
-- Revisit transport mode in slice 2: if modes get distance adjustment factors, it becomes a `transport_modes` lookup table.
+- Revisit transport mode in slice 2: if modes get distance adjustment factors, it becomes a `transport_mode` lookup table that replaces the domain of the same name.

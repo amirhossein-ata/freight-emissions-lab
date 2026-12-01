@@ -5,7 +5,7 @@
 
 ## Context
 
-Integration tests run against a real Postgres started by Testcontainers, not a mock, so constraints and transactions behave as in production. A container takes a few seconds to start. Vitest runs test files in separate processes, in parallel by default, so two files can touch the database at the same moment. We also need to test behaviour that only exists between two real connections: a second worker waiting on the first one's `processed_events` row (ADR 0009), and two relay instances taking different rows with `FOR UPDATE SKIP LOCKED`. See [issue #11](https://github.com/amirhossein-ata/freight-emissions-lab/issues/11).
+Integration tests run against a real Postgres started by Testcontainers, not a mock, so constraints and transactions behave as in production. A container takes a few seconds to start. Vitest runs test files in separate processes, in parallel by default, so two files can touch the database at the same moment. We also need to test behaviour that only exists between two real connections: a second worker waiting on the first one's `processed_event` row (ADR 0009), and two relay instances taking different rows with `FOR UPDATE SKIP LOCKED`. See [issue #11](https://github.com/amirhossein-ata/freight-emissions-lab/issues/11).
 
 ## Options considered
 

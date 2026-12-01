@@ -22,6 +22,7 @@ A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL,
 8. **Record decisions.** Every real choice (a library or a pattern) gets a short architecture decision record (ADR) in `docs/adr/` (see `docs/adr/0000-template.md`).
 9. **Plain words over abbreviations.** In explanations, docs, code names (tables, columns, variables), and the interface, write terms out: "tank-to-wheel", not "TTW"; "tonne_km", not "tkm"; "synchronous", not "sync". Keep only abbreviations that are the normal name of a thing (SQL, CO2e, gRPC, API).
 10. **The web app is the exception to rule 2.** The web interface is the learner's strongest area, so Claude scaffolds the app shell, routing, and styling. The learner writes the data layer (codegen, queries, pending and polling logic).
+11. **Follow `docs/coding-standards.md`** in code, SQL, schemas, ADRs, issues and docs: no plurals in names (`all_leg`, not `legs`), no ternaries, every `if` has an `else`, and nothing follows an `if`/`else` in its block. When reviewing the learner's code, point out a broken rule like any other problem.
 
 ## Stack
 

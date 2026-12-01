@@ -41,7 +41,7 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 
 | Concept | Short explanation | Where it shows up |
 |---|---|---|
-| Tonne-km and emission intensity | Freight emissions scale with weight × distance. Intensity (g CO2e per tonne-km) differs a lot by mode | `emission_factors` table, core formula (slice 1) |
+| Tonne-km and emission intensity | Freight emissions scale with weight × distance. Intensity (g CO2e per tonne-km) differs a lot by mode | `emission_factor` table, core formula (slice 1) |
 | CO2e | Several greenhouse gases converted to one CO2-equivalent number | Unit of every result (slice 1) |
 | Tank-to-wheel vs. well-to-wheel | Tank-to-wheel counts burning the fuel. Well-to-wheel adds producing and delivering the fuel. ISO 14083 asks for well-to-wheel | Two columns per result (slice 1) |
 | Default vs. primary data | Default factors are industry averages. Primary data comes from the actual carrier. Customers care which one a number uses | `data_quality` flag on results (slice 1) |
@@ -74,13 +74,13 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 
 ## 6. Data model (starting point; I write the migrations)
 
-- `locations`: code, name, latitude, longitude (seed about 10 ports and cities)
-- `shipments`: id (uuid), reference, customer_id, direction (`inbound` | `outbound`), weight_kg, status, created_at, updated_at
-- `legs`: id, shipment_id (foreign key), sequence, mode (`sea` | `air` | `rail` | `road`), origin_code, destination_code, distance_km
-- `emission_factors`: id, mode, tank_to_wheel_g_per_tonne_km, well_to_wheel_g_per_tonne_km, source, valid_from
-- `emission_results`: id, shipment_id, leg_id, tank_to_wheel_kg_co2e, well_to_wheel_kg_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
+- `location`: code, name, latitude, longitude (seed about 10 ports and cities)
+- `shipment`: id (uuid), reference, customer_id, direction (`inbound` | `outbound`), weight_kg, status, created_at, updated_at
+- `leg`: id, shipment_id (foreign key), sequence, mode (`sea` | `air` | `rail` | `road`), origin_code, destination_code, distance_km
+- `emission_factor`: id, mode, tank_to_wheel_g_per_tonne_km, well_to_wheel_g_per_tonne_km, source, valid_from
+- `emission_result`: id, shipment_id, leg_id, tank_to_wheel_kg_co2e, well_to_wheel_kg_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
 - `outbox` (slice 1, second half): id, aggregate_id, event_type, payload (jsonb), created_at, published_at
-- `processed_events` (slice 1, second half): event_id (primary key), processed_at, for idempotent consumers
+- `processed_event` (slice 1, second half): event_id (primary key), processed_at, for idempotent consumers
 
 ## 7. Repo structure
 
@@ -111,22 +111,22 @@ Each slice: learning goals, steps, break-it exercises, check-yourself questions,
 
 ### Slice 1: Create a shipment and see its emissions (about 7–8 hours, before the interview)
 
-**The flow:** form → `POST /customers/:customer_id/shipments` → Postgres → outbox → Kafka → emissions worker → `emission_results` → the shipment page shows "calculating", then the numbers.
+**The flow:** form → `POST /customer/:customer_id/shipment` → Postgres → outbox → Kafka → emissions worker → `emission_result` → the shipment page shows "calculating", then the numbers.
 
 **Learning goals:** schema design, migrations, constraints, transactions, connection pools, integration tests against a real database; topics, partitions, keys and ordering, consumer groups, offsets, at-least-once delivery, idempotency, the transactional outbox pattern; a frontend designed for an asynchronous backend.
 
 **Steps:**
-1. docker-compose with Postgres. Migrations for `locations`, `shipments`, `legs`, `emission_factors`, `emission_results`, with foreign keys, CHECK constraints, and enums. Seed locations and placeholder emission factors.
+1. docker-compose with Postgres. Migrations for `location`, `shipment`, `leg`, `emission_factor`, `emission_result`, with foreign keys, CHECK constraints, and enums. Seed locations and placeholder emission factors.
 2. The emissions calculation as a pure function in `packages/shared`, with unit tests.
-3. `POST /customers/:customer_id/shipments` (with legs, in **one transaction**) that calculates emissions **synchronously in the same transaction**, plus `GET /customers/:customer_id/shipments/:id` and `GET /customers/:customer_id/shipments/:id/emissions` (the customer is in the URL and every query filters by it; sign-in comes later, see ADR 0012). Integration tests with Testcontainers.
+3. `POST /customer/:customer_id/shipment` (with legs, in **one transaction**) that calculates emissions **synchronously in the same transaction**, plus `GET /customer/:customer_id/shipment/:id` and `GET /customer/:customer_id/shipment/:id/emissions` (the customer is in the URL and every query filters by it; sign-in comes later, see ADR 0012). Integration tests with Testcontainers.
 4. A minimal `apps/web`: create-shipment form and shipment page, over REST.
-5. Move the calculation out of the request: Kafka in docker-compose; `POST /customers/:customer_id/shipments` writes the shipment **and** an `outbox` row in the same transaction; an outbox relay publishes unpublished rows to `shipment-events` (key = shipment_id) and marks them published; `emissions-worker` consumes `shipment.created`, calculates, writes `emission_results`, and records the event in `processed_events` so duplicates are ignored; `GET /customers/:customer_id/shipments/:id/emissions` returns `pending` until the worker finishes; add `data_quality` to results.
+5. Move the calculation out of the request: Kafka in docker-compose; `POST /customer/:customer_id/shipment` writes the shipment **and** an `outbox` row in the same transaction; an outbox relay publishes unpublished rows to `shipment-event` (key = shipment_id) and marks them published; `emissions-worker` consumes `shipment.created`, calculates, writes `emission_result`, and records the event in `processed_event` so duplicates are ignored; `GET /customer/:customer_id/shipment/:id/emissions` returns `pending` until the worker finishes; add `data_quality` to results.
 6. The shipment page shows "calculating…" and polls while emissions are `pending`.
 
 Step 5 is the heart of the slice: you feel exactly what changes when work moves from inside the request to the background.
 
 **Break it:**
-- Make the third leg insert fail inside `POST /customers/:customer_id/shipments`. Check that no shipment row was left behind. Then remove the transaction and see the difference.
+- Make the third leg insert fail inside `POST /customer/:customer_id/shipment`. Check that no shipment row was left behind. Then remove the transaction and see the difference.
 - Set the pool size to 1 and fire 20 parallel requests. Watch what happens.
 - Optional: enforce "every shipment has at least one leg" with a deferred constraint trigger. Where does its error show up, and how does that compare with the Zod check? Then remove it.
 - Kill the worker after it writes results but before it commits the offset. Restart it. Did it process the event twice? Did idempotency save you?
@@ -146,14 +146,14 @@ Step 5 is the heart of the slice: you feel exactly what changes when work moves 
 
 ### Slice 2: Compare options (about 3–4 hours, before the interview if time allows)
 
-**The flow:** the compare page → `POST /options/compare` → gRPC call to the calculator → options with cost, transit time, and CO2e. Nothing is stored; the user is waiting.
+**The flow:** the compare page → `POST /option/compare` → gRPC call to the calculator → options with cost, transit time, and CO2e. Nothing is stored; the user is waiting.
 
 **Learning goals:** contract-first APIs with protobuf, generated types, deadlines and timeouts, synchronous vs. asynchronous communication.
 
 **Steps:**
 - `.proto` file for `EmissionsCalculator` with `CalculateLeg` and `CompareOptions`
 - `calculator` service implements them, using a distance function (great-circle distance plus a detour adjustment per mode)
-- `POST /options/compare` in the API calls the calculator over gRPC
+- `POST /option/compare` in the API calls the calculator over gRPC
 - Set deadlines on gRPC calls and handle the timeout in the API
 - A compare page in `apps/web`
 
@@ -174,8 +174,8 @@ Step 5 is the heart of the slice: you feel exactly what changes when work moves 
 **Learning goals:** cursor pagination, indexes and `EXPLAIN`, GraphQL schema design, resolvers, the N+1 problem, DataLoader, SQL aggregation.
 
 **Steps:**
-- `GET /customers/:customer_id/shipments` with cursor pagination
-- GraphQL schema: `shipment(id)` → `legs` → `emissions`, and `shipments(first, after)`, with DataLoader for legs and emissions
+- `GET /customer/:customer_id/shipment` with cursor pagination
+- GraphQL schema: `shipment(id)` → `allLeg` → `emissions`, and `allShipment(first, after)`, with DataLoader for legs and emissions
 - Reporting query: emissions per customer per month by Scope 3 category (inbound = Category 4, outbound = Category 9), as a SQL view
 - List and report pages in `apps/web`, moved to GraphQL with GraphQL Codegen. The GraphQL client library choice goes in an ADR
 

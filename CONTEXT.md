@@ -89,5 +89,5 @@ One try by the worker to calculate the emissions for one event. Attempts are cou
 _Avoid_: Retry, run, execution
 
 **Dead-letter topic**:
-A separate Kafka topic, `shipment-events.dead-letter`, that receives an event the worker gave up on, with the error attached. It is a best-effort copy for people to inspect; the shipment's failed status in Postgres is the source of truth, except for events too malformed to name a shipment, which leave no other record.
+A separate Kafka topic, `shipment-event.dead-letter`, that receives an event the worker gave up on, with the error attached. It is a best-effort copy for people to inspect; the shipment's failed status in Postgres is the source of truth, except for events too malformed to name a shipment, which leave no other record.
 _Avoid_: Error queue, failure topic, DLQ
