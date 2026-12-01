@@ -49,7 +49,7 @@ A place a leg starts or ends, such as a port or a city, with a name and coordina
 _Avoid_: Place, node, port, stop
 
 **Location code**:
-A short code a location is known by, such as the UN/LOCODE `NLRTM` for Rotterdam. A location can have several codes over time, and a request may name a location by any of them.
+A short code a location is known by, such as the UN/LOCODE `NLRTM` for Rotterdam. A location can have several codes over time, and a request may name a location by any of them. Exactly one code per location is its primary code, the one responses show.
 _Avoid_: Location id, port code, LOCODE (as a general name)
 
 **Distance**:
@@ -89,5 +89,5 @@ One try by the worker to calculate the emissions for one event. Attempts are cou
 _Avoid_: Retry, run, execution
 
 **Dead-letter topic**:
-A separate Kafka topic, `shipment-events.dead-letter`, that receives an event the worker gave up on, with the error attached. It is a best-effort copy for people to inspect; the shipment's failed status in Postgres is the source of truth, except for events too malformed to name a shipment, which leave no other record.
+A separate Kafka topic, `shipment-event.dead-letter`, that receives an event the worker gave up on, with the error attached. It is a best-effort copy for people to inspect; the shipment's failed status in Postgres is the source of truth, except for events too malformed to name a shipment, which leave no other record.
 _Avoid_: Error queue, failure topic, DLQ

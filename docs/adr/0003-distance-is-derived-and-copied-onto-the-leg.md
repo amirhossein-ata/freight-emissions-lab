@@ -15,7 +15,7 @@ The emissions formula needs a distance in kilometres for every leg. Whoever supp
 
 ## Decision
 
-The API derives a leg's distance with one swappable function, `distanceBetween(origin, destination)`. Slice 1 uses a plain straight-line (great-circle) formula. The result is copied onto the leg (`legs.distance_km`) when the leg is created and is never recalculated. Clients cannot send a distance.
+The API derives a leg's distance with one swappable function, `calculateDistance(origin, destination)`. Slice 1 uses a plain straight-line (great-circle) formula. The result is copied onto the leg (`leg.distance_km`) when the leg is created and is never recalculated. Clients cannot send a distance.
 
 ## Consequences
 

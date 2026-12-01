@@ -5,23 +5,23 @@
 
 ## Context
 
-From step 5, `POST /shipments` returns before the worker has calculated anything, so for a while a shipment exists without a result. `GET /shipments/:id/emissions` has to say honestly whether the result is not ready, ready, or never going to be ready, and the page has to tell these apart. See [issue #17](https://github.com/amirhossein-ata/freight-emissions-lab/issues/17).
+From step 5, `POST /shipment` returns before the worker has calculated anything, so for a while a shipment exists without a result. `GET /shipment/:id/emissions` has to say honestly whether the result is not ready, ready, or never going to be ready, and the page has to tell these apart. See [issue #17](https://github.com/amirhossein-ata/freight-emissions-lab/issues/17).
 
 ## Options considered
 
 - **Inferred from "no result row yet".** No extra column, but a shipment the worker gave up on looks identical to one still waiting, so the page would poll forever. During a recalculation, which adds a result and never replaces one, the old result would make a shipment look calculated.
-- **A stored `emissions_status` on `shipments`** (`pending`, `calculated`, `failed`). One more value to keep consistent with the results, but every situation is explicit.
+- **A stored `emissions_status` on `shipment`** (`pending`, `calculated`, `failed`). One more value to keep consistent with the results, but every situation is explicit.
 - **`202 Accepted` while pending.** Meaningful to generic HTTP software, but we have one client, the status code would duplicate the status in the body, and `202` on a `GET` is unusual.
 
 ## Decision
 
-`shipments.emissions_status` is `text` with a named `CHECK` for `pending`, `calculated` and `failed`, defaulting to `pending`. The worker writes the result and updates the status in the same transaction, so they cannot disagree.
+`shipment.emissions_status` is `text` with a named `CHECK` for `pending`, `calculated` and `failed`, defaulting to `pending`. The worker writes the result and updates the status in the same transaction, so they cannot disagree.
 
-`GET /shipments/:id/emissions` always answers `200`, with the status in the body as one response schema (a union on `status`):
+`GET /shipment/:id/emissions` always answers `200`, with the status in the body as one response schema (a union on `status`):
 
 ```json
 { "status": "pending" }
-{ "status": "calculated", "results": [ ... ] }
+{ "status": "calculated", "all_result": [ ... ] }
 { "status": "failed" }
 ```
 
