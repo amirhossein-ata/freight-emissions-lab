@@ -60,6 +60,7 @@ Tracked in GitHub, not here. The Roadmap issue, #45, has one sub-issue per slice
 - **Protected branches:** `main` and `develop`. Nobody commits or pushes to them directly; changes arrive through a reviewed PR.
 - **One branch per issue**, named `<issue number>-<short-kebab-case-summary>`, for example `29-create-shipment-endpoint`. Names follow `docs/coding-standards.md` (singular words, plain words).
 - **One PR per issue.** The PR body says `Closes #<issue number>`, so the PR, the branch and the issue link to each other.
+- **PR body follows `.github/pull_request_template.md`:** Why, What, Notes, Verification, and the closing checklist. Fill in every section and tick only what is true.
 - Claude may commit and push on any non-protected branch without asking. Opening a PR, merging, and changing issues still need the learner's go-ahead.
 
 ## Agent skills
