@@ -35,9 +35,9 @@ Ordinary English sentences in docs stay ordinary English ("a shipment has one or
 
 As in `CLAUDE.md`: `tank_to_wheel`, not `ttw`; `tonne_km`, not `tkm`.
 
-### 4. Functions start with a verb from the list
+### 4. Functions start with a verb, from this list when one fits
 
-Every function name starts with one of these verbs, each with one meaning. A new verb is added here, with its meaning, before it is used. Enforced by a custom rule in this repo's Oxlint plugin.
+Every function name starts with a verb. Pick one from this list whenever one fits, using it in the meaning given here, so the same kind of function always gets the same verb. The list is not closed: when no verb fits, a new one is fine. Add it to this table with its one meaning in the same change, so it gets reused instead of reinvented. A custom rule in this repo's Oxlint plugin warns, without failing, when a name starts with a verb that isn't in the table.
 
 | Verb | Meaning | Example |
 |---|---|---|
