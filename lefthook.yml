@@ -1,0 +1,12 @@
+# Git hooks for everyone who commits, people and Claude alike (ADR 0016).
+# `bun install` installs them through the "prepare" script in package.json.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: lint
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: bunx oxlint {staged_files}
+
+    - name: related tests
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: bunx vitest related --run --passWithNoTests {staged_files}
