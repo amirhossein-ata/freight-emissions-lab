@@ -45,10 +45,14 @@ Create an app or package folder only when its slice starts.
 
 ## Progress
 
-- [ ] Slice 1: Create a shipment and see its emissions (Postgres, REST, Kafka, outbox, worker, web page)
-- [ ] Slice 2: Compare options (gRPC calculator)
-- [ ] Slice 3: Shipment list and Scope 3 report (pagination, indexes, GraphQL)
-- [ ] Slice 4: Run it in Kubernetes
+Tracked in GitHub, not here. The Roadmap issue, #45, has one sub-issue per slice, and each slice has a milestone of the same name. A slice's build issues are created as sub-issues of its slice issue once that slice's design is settled. New ideas go under the roadmap's "Future" section.
+
+- Slice 1: Create a shipment and see its emissions, #39
+- Slice 2: Compare options (gRPC calculator), #40
+- Slice 3: Shipment list and Scope 3 report, #41
+- Slice 4: Run it in Kubernetes, #42
+- Slice 5: Sign-in and permissions, #43
+- Slice 6: Sharing, #44
 
 ## Git workflow
 
