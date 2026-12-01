@@ -1,4 +1,4 @@
-# ADR 0016: GitHub Actions runs the check pipeline
+# ADR 0017: GitHub Actions runs the check pipeline
 
 - **Status:** proposed
 - **Date:** 2026-12-01
@@ -22,3 +22,4 @@ One GitHub Actions workflow, `.github/workflows/check.yml`, runs `bun install --
 - Each pull request shows a pass or fail result, and the checklist line has something real behind it.
 - Once it has run once, the check can be made required in the branch protection for `main` and `develop`.
 - Integration tests that use Testcontainers (ADR 0010) will need Docker, which GitHub's Ubuntu runners have. Kubernetes checks (slice 4) would be added as a separate job later.
+- The Lefthook pre-commit hook (ADR 0016) catches problems early on the developer's machine but can be skipped with `--no-verify`. The pipeline runs the full set on every pull request, so it is the check that counts.
