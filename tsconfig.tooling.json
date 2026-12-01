@@ -1,0 +1,12 @@
+{
+  // Repo tooling (the Oxlint plugin, Vitest config) is type-checked but never compiled:
+  // Oxlint and Vitest load these .ts files directly.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/tsc-tooling",
+    "allowImportingTsExtensions": true
+  },
+  "include": ["lint", "vitest.config.ts"]
+}

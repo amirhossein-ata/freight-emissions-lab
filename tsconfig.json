@@ -1,0 +1,9 @@
+{
+  // The whole workspace in one `tsc --build`: each app and package compiles to its own dist/.
+  "files": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./apps/api" },
+    { "path": "./tsconfig.tooling.json" }
+  ]
+}

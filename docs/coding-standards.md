@@ -42,7 +42,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | Verb | Meaning | Example |
 |---|---|---|
 | `get` | Return something that must exist; missing is an error | `getShipment` |
-| `find` | Look for something that may not exist; returns it or nothing | `findLocationByCode` |
+| `find` | Look for something that may not exist; returns it or nothing (so the name ends in `OrNull` or `OrUndefined`, rule 8) | `findLocationByCodeOrNull` |
 | `filter` | Keep the part of a list that matches | `filterCurrentResult` |
 | `calculate` | Compute a number with a formula, no side effects | `calculateEmission`, `calculateDistance` |
 | `determine` | Choose one answer by rules | `determineEmissionFactor` |
@@ -57,6 +57,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `delete` | Remove something | `deletePublishedOutboxRow` |
 | `publish` | Send an event to Kafka | `publishShipmentEvent` |
 | `handle` | Entry point for a request or an event | `handleShipmentCreated` |
+| `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
 React components (`ShipmentPage`) and React hooks (`useShipment`) follow React's own naming and are exempt.
@@ -107,6 +108,23 @@ function handleRequest(isValid: boolean) {
   }
 }
 ```
+
+## Return values
+
+### 8. A function that can return `null` or `undefined` says so in its name
+
+When a function can return `null`, its name ends in `OrNull`. When it can return `undefined`, its name ends in `OrUndefined`. When it can return both, it ends in `OrNullOrUndefined`. The caller sees from the name alone that it has to handle the missing case.
+
+```ts
+// Not allowed
+function findShipment(id: string): Shipment | null { ... }
+
+// Allowed
+function findShipmentOrNull(id: string): Shipment | null { ... }
+async function findLocationByCodeOrUndefined(code: string): Promise<Location | undefined> { ... }
+```
+
+Enforced by a custom rule in this repo's Oxlint plugin. The linter has no type information, so it checks what it can see: a return type that includes `null` or `undefined` (also inside `Promise<...>`), or, without a return type, a `return null` or `return undefined`. A function that returns nothing (`void`) is not affected.
 
 ## Applying these rules
 
