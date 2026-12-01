@@ -49,7 +49,7 @@ A place a leg starts or ends, such as a port or a city, with a name and coordina
 _Avoid_: Place, node, port, stop
 
 **Location code**:
-A short code a location is known by, such as the UN/LOCODE `NLRTM` for Rotterdam. A location can have several codes over time, and a request may name a location by any of them.
+A short code a location is known by, such as the UN/LOCODE `NLRTM` for Rotterdam. A location can have several codes over time, and a request may name a location by any of them. Exactly one code per location is its primary code, the one responses show.
 _Avoid_: Location id, port code, LOCODE (as a general name)
 
 **Distance**:

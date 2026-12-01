@@ -111,22 +111,22 @@ Each slice: learning goals, steps, break-it exercises, check-yourself questions,
 
 ### Slice 1: Create a shipment and see its emissions (about 7–8 hours, before the interview)
 
-**The flow:** form → `POST /shipments` → Postgres → outbox → Kafka → emissions worker → `emission_results` → the shipment page shows "calculating", then the numbers.
+**The flow:** form → `POST /customers/:customer_id/shipments` → Postgres → outbox → Kafka → emissions worker → `emission_results` → the shipment page shows "calculating", then the numbers.
 
 **Learning goals:** schema design, migrations, constraints, transactions, connection pools, integration tests against a real database; topics, partitions, keys and ordering, consumer groups, offsets, at-least-once delivery, idempotency, the transactional outbox pattern; a frontend designed for an asynchronous backend.
 
 **Steps:**
 1. docker-compose with Postgres. Migrations for `locations`, `shipments`, `legs`, `emission_factors`, `emission_results`, with foreign keys, CHECK constraints, and enums. Seed locations and placeholder emission factors.
 2. The emissions calculation as a pure function in `packages/shared`, with unit tests.
-3. `POST /shipments` (with legs, in **one transaction**) that calculates emissions **synchronously in the same transaction**, plus `GET /shipments/:id` and `GET /shipments/:id/emissions`. Integration tests with Testcontainers.
+3. `POST /customers/:customer_id/shipments` (with legs, in **one transaction**) that calculates emissions **synchronously in the same transaction**, plus `GET /customers/:customer_id/shipments/:id` and `GET /customers/:customer_id/shipments/:id/emissions` (the customer is in the URL and every query filters by it; sign-in comes later, see ADR 0012). Integration tests with Testcontainers.
 4. A minimal `apps/web`: create-shipment form and shipment page, over REST.
-5. Move the calculation out of the request: Kafka in docker-compose; `POST /shipments` writes the shipment **and** an `outbox` row in the same transaction; an outbox relay publishes unpublished rows to `shipment-events` (key = shipment_id) and marks them published; `emissions-worker` consumes `shipment.created`, calculates, writes `emission_results`, and records the event in `processed_events` so duplicates are ignored; `GET /shipments/:id/emissions` returns `pending` until the worker finishes; add `data_quality` to results.
+5. Move the calculation out of the request: Kafka in docker-compose; `POST /customers/:customer_id/shipments` writes the shipment **and** an `outbox` row in the same transaction; an outbox relay publishes unpublished rows to `shipment-events` (key = shipment_id) and marks them published; `emissions-worker` consumes `shipment.created`, calculates, writes `emission_results`, and records the event in `processed_events` so duplicates are ignored; `GET /customers/:customer_id/shipments/:id/emissions` returns `pending` until the worker finishes; add `data_quality` to results.
 6. The shipment page shows "calculating…" and polls while emissions are `pending`.
 
 Step 5 is the heart of the slice: you feel exactly what changes when work moves from inside the request to the background.
 
 **Break it:**
-- Make the third leg insert fail inside `POST /shipments`. Check that no shipment row was left behind. Then remove the transaction and see the difference.
+- Make the third leg insert fail inside `POST /customers/:customer_id/shipments`. Check that no shipment row was left behind. Then remove the transaction and see the difference.
 - Set the pool size to 1 and fire 20 parallel requests. Watch what happens.
 - Optional: enforce "every shipment has at least one leg" with a deferred constraint trigger. Where does its error show up, and how does that compare with the Zod check? Then remove it.
 - Kill the worker after it writes results but before it commits the offset. Restart it. Did it process the event twice? Did idempotency save you?
@@ -174,7 +174,7 @@ Step 5 is the heart of the slice: you feel exactly what changes when work moves 
 **Learning goals:** cursor pagination, indexes and `EXPLAIN`, GraphQL schema design, resolvers, the N+1 problem, DataLoader, SQL aggregation.
 
 **Steps:**
-- `GET /shipments` with cursor pagination
+- `GET /customers/:customer_id/shipments` with cursor pagination
 - GraphQL schema: `shipment(id)` → `legs` → `emissions`, and `shipments(first, after)`, with DataLoader for legs and emissions
 - Reporting query: emissions per customer per month by Scope 3 category (inbound = Category 4, outbound = Category 9), as a SQL view
 - List and report pages in `apps/web`, moved to GraphQL with GraphQL Codegen. The GraphQL client library choice goes in an ADR
