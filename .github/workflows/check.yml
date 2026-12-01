@@ -1,0 +1,36 @@
+# Runs on every pull request and on every push to the protected branches.
+# The same four steps a developer runs locally, in the same order.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Bun installs packages and runs scripts; the version comes from "packageManager" in package.json.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Node runs the apps and the tools; the version comes from .nvmrc.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # --frozen-lockfile fails if bun.lock doesn't match package.json, instead of quietly updating it.
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run build
+      - run: bun run test
