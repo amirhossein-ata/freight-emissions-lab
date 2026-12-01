@@ -31,13 +31,13 @@ Every error response, whatever the status, has this shape:
   "request_id": "req-1a2b3c",
   "all_error": [
     { "path": "weight_kg", "code": "too_small", "message": "Must be greater than 0" },
-    { "path": "all_leg.0.origin", "code": "unknown_location_code", "message": "No location with code NLXXX" }
+    { "path": "all_leg.0.origin_code", "code": "unknown_location_code", "message": "No location with code NLXXX" }
   ]
 }
 ```
 
 - `code` is a stable string for the kind of failure; the status alone cannot tell two 422s apart. `message` is a sentence the web page can show on its own when it has no field to attach it to.
-- `all_error` is present only for failures about fields. `path` uses dots and list positions, as Zod does (`all_leg.0.origin`). All problems are collected and returned together: Zod's own issues, plus the unknown location codes the handler gathers.
+- `all_error` is present only for failures about fields. `path` uses dots and list positions, as Zod does (`all_leg.0.origin_code`). All problems are collected and returned together: Zod's own issues, plus the unknown location codes the handler gathers.
 - Not found and server errors use the same shape without `all_error`. A server error returns only a generic `message`, never internals.
 - `request_id` is the id Fastify already gives each request. It ties a response to its log line.
 
