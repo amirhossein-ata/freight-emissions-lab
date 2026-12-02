@@ -9,8 +9,8 @@ CREATE TABLE emission_factor (
     id bigint GENERATED ALWAYS AS IDENTITY,
     mode transport_mode NOT NULL,
     -- Grams CO2e per tonne-kilometre, exact decimals (issue #5).
-    tank_to_wheel_g_per_tonne_km numeric(10, 3) NOT NULL,
-    well_to_wheel_g_per_tonne_km numeric(10, 3) NOT NULL,
+    tank_to_wheel_gram_per_tonne_kilometre numeric(10, 3) NOT NULL,
+    well_to_wheel_gram_per_tonne_kilometre numeric(10, 3) NOT NULL,
     -- Where the numbers came from, for example the GLEC Framework v3.0.
     source text NOT NULL,
     -- The first day this factor applies. A leg uses the row with the latest
@@ -19,12 +19,12 @@ CREATE TABLE emission_factor (
 
     CONSTRAINT emission_factor_primary_key PRIMARY KEY (id),
     CONSTRAINT emission_factor_tank_to_wheel_check
-        CHECK (tank_to_wheel_g_per_tonne_km >= 0),
+        CHECK (tank_to_wheel_gram_per_tonne_kilometre >= 0),
     -- A CHECK can compare two columns of the same row. Well-to-wheel includes
     -- tank-to-wheel, so it can never be smaller. Together with the check
     -- above, this also makes well-to-wheel >= 0.
     CONSTRAINT emission_factor_well_to_wheel_check
-        CHECK (well_to_wheel_g_per_tonne_km >= tank_to_wheel_g_per_tonne_km),
+        CHECK (well_to_wheel_gram_per_tonne_kilometre >= tank_to_wheel_gram_per_tonne_kilometre),
     CONSTRAINT emission_factor_source_check CHECK (btrim(source) <> ''),
     -- Two rows for the same mode and date would make "which factor applies?"
     -- ambiguous. The index this creates also serves that lookup:
