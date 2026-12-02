@@ -30,7 +30,7 @@ Every error response, whatever the status, has this shape:
   "message": "The request has 2 problems.",
   "request_id": "req-1a2b3c",
   "all_error": [
-    { "path": "weight_kg", "code": "too_small", "message": "Must be greater than 0" },
+    { "path": "weight_kilogram", "code": "too_small", "message": "Must be greater than 0" },
     { "path": "all_leg.0.origin_code", "code": "unknown_location_code", "message": "No location with code NLXXX" }
   ]
 }
