@@ -23,6 +23,7 @@ A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL,
 9. **Plain words over abbreviations.** In explanations, docs, code names (tables, columns, variables), and the interface, write terms out: "tank-to-wheel", not "TTW"; "tonne_kilometre", not "tkm"; "synchronous", not "sync". Units are words too: `weight_kilogram`, not `weight_kg`; `gram_per_tonne_kilometre`, not `g_per_tonne_km`. Keep only abbreviations that are the normal name of a thing (SQL, CO2e, gRPC, API).
 10. **The web app is the exception to rule 2.** The web interface is the learner's strongest area, so Claude scaffolds the app shell, routing, and styling. The learner writes the data layer (codegen, queries, pending and polling logic).
 11. **Follow `docs/coding-standards.md`** in code, SQL, schemas, ADRs, issues and docs: no plurals in names (`all_leg`, not `legs`), functions start with a verb (from the list when one fits; a new verb gets added to the list), no ternaries, every `if` has an `else`, nothing follows an `if`/`else` in its block, and a function that can return `null` or `undefined` ends its name in `OrNull` or `OrUndefined`. When reviewing the learner's code, point out a broken rule like any other problem.
+12. **No teaching comments in pushed code.** Claude's explanations of code it writes go in inline comments on the pull request, on the lines they explain, not in the code. Code comments stay only for a reason a reader can't see from the code itself.
 
 ## Stack
 
