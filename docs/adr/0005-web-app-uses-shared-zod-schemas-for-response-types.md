@@ -11,7 +11,7 @@ The web page calls the REST API. TypeScript types vanish at runtime, so they are
 
 - **Shared Zod schemas from `packages/shared`.** The API and the page import the same schemas. Renaming a field breaks the page's build immediately. The page can also parse responses at runtime with the same schema. Cost: the web bundle includes Zod, and the schema package becomes a contract both apps depend on.
 - **Types generated from the OpenAPI document** (for example `openapi-typescript`). The build fails only after someone regenerates the types, which is an easy step to forget, and a runtime check needs a second tool.
-- **Hand-written types in the web app.** Nothing fails when the API changes: `response.emissions_kg` is silently `undefined` and a user finds out first.
+- **Hand-written types in the web app.** Nothing fails when the API changes: `response.emissions_kilogram` is silently `undefined` and a user finds out first.
 
 ## Decision
 

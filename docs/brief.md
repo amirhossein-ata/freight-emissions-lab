@@ -32,7 +32,7 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 ## 3. What the app does
 
 1. **Shipments with legs.** A shipment (for example Shanghai → Rotterdam → Utrecht) has one or more legs, each with a transport mode (sea, air, rail, road), origin, destination, and distance. The shipment has a weight and a direction (inbound or outbound).
-2. **Emissions per shipment.** For each leg: distance (km) × weight (tonnes) × emission factor (g CO2e per tonne-km) for that mode. Store both tank-to-wheel and well-to-wheel values.
+2. **Emissions per shipment.** For each leg: distance (kilometres) × weight (tonnes) × emission factor (grams CO2e per tonne-kilometre) for that mode. Store both tank-to-wheel and well-to-wheel values.
 3. **Compare options.** Given an origin, destination, and weight, return options (air, sea + road, sea + rail, road) with estimated cost, transit time, and CO2e, so the tradeoff is visible.
 4. **Reporting.** Emissions per customer per month, grouped by Scope 3 category.
 5. **Web interface.** A small React app that grows with each slice: shipment pages first, then compare options, then the list and the report.
@@ -41,7 +41,7 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 
 | Concept | Short explanation | Where it shows up |
 |---|---|---|
-| Tonne-km and emission intensity | Freight emissions scale with weight × distance. Intensity (g CO2e per tonne-km) differs a lot by mode | `emission_factor` table, core formula (slice 1) |
+| Tonne-kilometre and emission intensity | Freight emissions scale with weight × distance. Intensity (grams CO2e per tonne-kilometre) differs a lot by mode | `emission_factor` table, core formula (slice 1) |
 | CO2e | Several greenhouse gases converted to one CO2-equivalent number | Unit of every result (slice 1) |
 | Tank-to-wheel vs. well-to-wheel | Tank-to-wheel counts burning the fuel. Well-to-wheel adds producing and delivering the fuel. ISO 14083 asks for well-to-wheel | Two columns per result (slice 1) |
 | Default vs. primary data | Default factors are industry averages. Primary data comes from the actual carrier. Customers care which one a number uses | `data_quality` flag on results (slice 1) |
@@ -75,10 +75,10 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 ## 6. Data model (starting point; I write the migrations)
 
 - `location`: code, name, latitude, longitude (seed about 10 ports and cities)
-- `shipment`: id (uuid), reference, customer_id, direction (`inbound` | `outbound`), weight_kg, status, created_at, updated_at
-- `leg`: id, shipment_id (foreign key), sequence, mode (`sea` | `air` | `rail` | `road`), origin_code, destination_code, distance_km
-- `emission_factor`: id, mode, tank_to_wheel_g_per_tonne_km, well_to_wheel_g_per_tonne_km, source, valid_from
-- `emission_result`: id, shipment_id, leg_id, tank_to_wheel_kg_co2e, well_to_wheel_kg_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
+- `shipment`: id (uuid), reference, customer_id, direction (`inbound` | `outbound`), weight_kilogram, status, created_at, updated_at
+- `leg`: id, shipment_id (foreign key), sequence, mode (`sea` | `air` | `rail` | `road`), origin_code, destination_code, distance_kilometre
+- `emission_factor`: id, mode, tank_to_wheel_gram_per_tonne_kilometre, well_to_wheel_gram_per_tonne_kilometre, source, valid_from
+- `emission_result`: id, shipment_id, leg_id, tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
 - `outbox` (slice 1, second half): id, aggregate_id, event_type, payload (jsonb), created_at, published_at
 - `processed_event` (slice 1, second half): event_id (primary key), processed_at, for idempotent consumers
 

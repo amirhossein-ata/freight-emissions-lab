@@ -33,7 +33,7 @@ Ordinary English sentences in docs stay ordinary English ("a shipment has one or
 
 ### 3. Plain words over abbreviations
 
-As in `CLAUDE.md`: `tank_to_wheel`, not `ttw`; `tonne_km`, not `tkm`.
+As in `CLAUDE.md`: `tank_to_wheel`, not `ttw`; `tonne_kilometre`, not `tkm`. Units are spelled out too: `weight_kilogram`, not `weight_kg`; `distance_kilometre`, not `distance_km`; `gram_per_tonne_kilometre`, not `g_per_tonne_km`. Keep only abbreviations that are the normal name of a thing (SQL, CO2e, gRPC, API).
 
 ### 4. Functions start with a verb, from this list when one fits
 

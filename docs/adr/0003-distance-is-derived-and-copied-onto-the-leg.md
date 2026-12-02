@@ -9,13 +9,13 @@ The emissions formula needs a distance in kilometres for every leg. Whoever supp
 
 ## Options considered
 
-- **The client sends `distance_km`.** The simplest option, but a typo (`1200` instead of `19000`) silently understates emissions, and the API cannot notice.
+- **The client sends `distance_kilometre`.** The simplest option, but a typo (`1200` instead of `19000`) silently understates emissions, and the API cannot notice.
 - **The API derives it from the two locations' coordinates, through one swappable function.** Callers cannot send a wrong distance, and the method can be replaced (slice 2 adds per-mode detour adjustments) without touching callers.
 - **A table of precomputed distances between location pairs, refreshed periodically.** Pointless for a straight-line formula, which takes microseconds, and the table grows with the square of the number of locations. It makes sense when distances come from a slow or external source.
 
 ## Decision
 
-The API derives a leg's distance with one swappable function, `calculateDistance(origin, destination)`. Slice 1 uses a plain straight-line (great-circle) formula. The result is copied onto the leg (`leg.distance_km`) when the leg is created and is never recalculated. Clients cannot send a distance.
+The API derives a leg's distance with one swappable function, `calculateDistance(origin, destination)`. Slice 1 uses a plain straight-line (great-circle) formula. The result is copied onto the leg (`leg.distance_kilometre`) when the leg is created and is never recalculated. Clients cannot send a distance.
 
 ## Consequences
 
