@@ -47,13 +47,16 @@ describe("migrations", () => {
     expect(allAppliedName).toEqual(await getAllMigrationFileName())
   })
 
-  it("create the slice 1 reference tables", async () => {
+  it("create the slice 1 tables", async () => {
     expect(await getAllPublicTableName()).toEqual([
       migrationTable,
       "customer",
       "emission_factor",
+      "emission_result",
+      "leg",
       "location",
       "location_code",
+      "shipment",
     ])
   })
 
@@ -62,6 +65,6 @@ describe("migrations", () => {
     expect(await getAllPublicTableName()).toEqual([migrationTable])
 
     await runMigration("up")
-    expect(await getAllPublicTableName()).toHaveLength(5)
+    expect(await getAllPublicTableName()).toHaveLength(8)
   })
 })
