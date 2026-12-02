@@ -8,5 +8,5 @@
     "outDir": "node_modules/.cache/tsc-tooling",
     "allowImportingTsExtensions": true
   },
-  "include": ["lint", "vitest.config.ts"]
+  "include": ["lint", "vitest.config.ts", "apps/api/vitest.config.ts", "apps/api/test"]
 }

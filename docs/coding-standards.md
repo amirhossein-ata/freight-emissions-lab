@@ -57,6 +57,8 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `delete` | Remove something | `deletePublishedOutboxRow` |
 | `publish` | Send an event to Kafka | `publishShipmentEvent` |
 | `handle` | Entry point for a request or an event | `handleShipmentCreated` |
+| `start` | Begin a process or service that keeps running until stopped | `startDatabaseContainer` |
+| `stop` | End a process or service that `start` began | `stopDatabaseContainer` |
 | `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
