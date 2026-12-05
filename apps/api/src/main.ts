@@ -1,11 +1,12 @@
 import pg from "pg"
 import { buildServer } from "./server.js"
+import { buildShipmentRoute } from "./shipment/shipment-route.js"
 
 const pool = new pg.Pool({
   connectionString: process.env["DATABASE_URL"],
   max: Number(process.env["DATABASE_POOL_SIZE"] ?? 10),
 })
-const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [])
+const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [buildShipmentRoute(pool)])
 
 async function stopServer(): Promise<void> {
   await app.close()
