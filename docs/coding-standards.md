@@ -56,6 +56,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `update` | Change something that exists | `updateEmissionsStatus` |
 | `delete` | Remove something | `deletePublishedOutboxRow` |
 | `publish` | Send an event to Kafka | `publishShipmentEvent` |
+| `send` | Write a response back to the caller | `sendShipmentError` |
 | `handle` | Entry point for a request or an event | `handleShipmentCreated` |
 | `run` | Execute a command or a query for its effect, returning nothing | `runAdministrationQuery` |
 | `start` | Begin a process or service that keeps running until stopped | `startDatabaseContainer` |

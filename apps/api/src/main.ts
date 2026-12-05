@@ -1,2 +1,18 @@
-// The Fastify server starts here (slice 1, step 3).
-export {}
+import pg from "pg"
+import { buildServer } from "./server.js"
+
+const pool = new pg.Pool({
+  connectionString: process.env["DATABASE_URL"],
+  max: Number(process.env["DATABASE_POOL_SIZE"] ?? 10),
+})
+const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [])
+
+async function stopServer(): Promise<void> {
+  await app.close()
+  await pool.end()
+}
+
+process.once("SIGTERM", stopServer)
+process.once("SIGINT", stopServer)
+
+await app.listen({ host: "0.0.0.0", port: Number(process.env["PORT"] ?? 3000) })
