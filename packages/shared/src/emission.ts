@@ -1,34 +1,31 @@
-import { calculateDistance, type Coordinate } from "./distance.js"
+import type { EmissionFactor } from "./type/emission-factor.js"
+import type { LegEmission } from "./type/leg-emission.js"
 
-export type EmissionFactor = {
-  tankToWheelGramPerTonneKilometre: number
-  wellToWheelGramPerTonneKilometre: number
+const kilogramPerTonne = 1000
+const gramPerKilogram = 1000
+
+function isNegativeOrNotFinite(value: number): boolean {
+  return value < 0 || !Number.isFinite(value)
 }
 
-export type LegEmission = {
-  tankToWheelKilogramCo2e: number
-  wellToWheelKilogramCo2e: number
-}
-
-function roundToHundredth(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
-export function computeLegEmission(
-  origin: Coordinate,
-  destination: Coordinate,
-  weight: number,
+export function calculateLegEmission(
+  distanceKilometre: number,
+  weightKilogram: number,
   factor: EmissionFactor,
 ): LegEmission {
-  if (factor.tankToWheelGramPerTonneKilometre <= 0) {
-    throw new Error("The emission factor must be greater than zero")
+  const allInput = [
+    distanceKilometre,
+    weightKilogram,
+    factor.tankToWheelGramPerTonneKilometre,
+    factor.wellToWheelGramPerTonneKilometre,
+  ]
+  if (allInput.some(isNegativeOrNotFinite)) {
+    throw new RangeError("Distance, weight and emission factors must be finite numbers of zero or more")
   } else {
-    const tonneKilometre = calculateDistance(origin, destination) * (weight / 1000)
-    const tankToWheelGram = tonneKilometre * factor.tankToWheelGramPerTonneKilometre
-    const wellToWheelGram = tonneKilometre * factor.tankToWheelGramPerTonneKilometre
+    const tonneKilometre = distanceKilometre * (weightKilogram / kilogramPerTonne)
     return {
-      tankToWheelKilogramCo2e: roundToHundredth(tankToWheelGram / 1000),
-      wellToWheelKilogramCo2e: roundToHundredth(wellToWheelGram / 1000),
+      tankToWheelKilogramCo2e: (tonneKilometre * factor.tankToWheelGramPerTonneKilometre) / gramPerKilogram,
+      wellToWheelKilogramCo2e: (tonneKilometre * factor.wellToWheelGramPerTonneKilometre) / gramPerKilogram,
     }
   }
 }

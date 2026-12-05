@@ -1,9 +1,7 @@
-export type Coordinate = {
-  latitude: number
-  longitude: number
-}
+import type { Coordinate } from "./type/coordinate.js"
 
-const earthRadiusKilometre = 3959
+// Physical constant: the Earth's mean radius in kilometres (International Union of Geodesy and Geophysics).
+const earthRadiusKilometre = 6371
 
 function convertToRadian(degree: number): number {
   return (degree * Math.PI) / 180
@@ -17,5 +15,6 @@ export function calculateDistance(origin: Coordinate, destination: Coordinate): 
     Math.cos(convertToRadian(origin.latitude)) *
       Math.cos(convertToRadian(destination.latitude)) *
       Math.sin(longitudeDifference / 2) ** 2
-  return 2 * earthRadiusKilometre * Math.asin(Math.sqrt(haversine))
+  // Guards against rounding pushing the value above 1, where Math.asin returns NaN.
+  return 2 * earthRadiusKilometre * Math.asin(Math.min(1, Math.sqrt(haversine)))
 }

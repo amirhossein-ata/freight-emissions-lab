@@ -9,11 +9,23 @@ describe("calculateDistance", () => {
     expect(calculateDistance(rotterdam, rotterdam)).toBe(0)
   })
 
-  it("return the same distance in both directions", () => {
-    expect(calculateDistance(rotterdam, hamburg)).toBeCloseTo(calculateDistance(hamburg, rotterdam), 6)
+  it("return 111.195 kilometres for one degree of latitude", () => {
+    // 6371 × π / 180, worked out by hand
+    expect(calculateDistance({ latitude: 0, longitude: 0 }, { latitude: 1, longitude: 0 })).toBeCloseTo(111.195, 3)
   })
 
-  it("return a positive distance between two different locations", () => {
-    expect(calculateDistance(rotterdam, hamburg)).toBeGreaterThan(0)
+  it("return half the Earth's circumference for opposite points", () => {
+    // 6371 × π, worked out by hand
+    const singapore = { latitude: 1.2903, longitude: 103.8519 }
+    const oppositeOfSingapore = { latitude: -1.2903, longitude: -76.1481 }
+    expect(calculateDistance(singapore, oppositeOfSingapore)).toBeCloseTo(20015.087, 3)
+  })
+
+  it("return about 413 kilometres between Rotterdam and Hamburg", () => {
+    expect(calculateDistance(rotterdam, hamburg)).toBeCloseTo(412.9, 1)
+  })
+
+  it("return the same distance in both directions", () => {
+    expect(calculateDistance(rotterdam, hamburg)).toBeCloseTo(calculateDistance(hamburg, rotterdam), 6)
   })
 })

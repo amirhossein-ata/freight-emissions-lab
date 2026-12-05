@@ -1,31 +1,39 @@
 import { describe, expect, it } from "vitest"
-import { calculateDistance } from "../src/distance.ts"
-import { computeLegEmission } from "../src/emission.ts"
+import { calculateLegEmission } from "../src/emission.ts"
 
-const rotterdam = { latitude: 51.9225, longitude: 4.47917 }
-const hamburg = { latitude: 53.5511, longitude: 9.9937 }
 const seaFactor = { tankToWheelGramPerTonneKilometre: 7.7, wellToWheelGramPerTonneKilometre: 8.9 }
 
-describe("computeLegEmission", () => {
-  it("calculate tank-to-wheel emissions for a sea leg", () => {
-    const distance = calculateDistance(rotterdam, hamburg)
-    const expectedKilogram = (distance * (1250 / 1000) * 7.7) / 1000
+describe("calculateLegEmission", () => {
+  it("calculate both emissions for a sea leg, worked out by hand", () => {
+    // 411.3 kilometres × 1.25 tonnes = 514.125 tonne-kilometres
+    // tank-to-wheel: 514.125 × 7.7 = 3958.7625 grams; well-to-wheel: 514.125 × 8.9 = 4575.7125 grams
+    const emission = calculateLegEmission(411.3, 1250, seaFactor)
 
-    const emission = computeLegEmission(rotterdam, hamburg, 1250, seaFactor)
-
-    expect(emission.tankToWheelKilogramCo2e).toBeCloseTo(expectedKilogram, 2)
+    expect(emission.tankToWheelKilogramCo2e).toBeCloseTo(3.9587625, 9)
+    expect(emission.wellToWheelKilogramCo2e).toBeCloseTo(4.5757125, 9)
   })
 
-  it("scale emissions with the weight", () => {
-    const light = computeLegEmission(rotterdam, hamburg, 1000, seaFactor)
-    const heavy = computeLegEmission(rotterdam, hamburg, 2000, seaFactor)
+  it("keep small results without rounding them away", () => {
+    // 1 kilometre × 0.1 tonnes × 7.7 grams = 0.77 grams
+    const emission = calculateLegEmission(1, 100, seaFactor)
 
-    expect(heavy.tankToWheelKilogramCo2e).toBeCloseTo(light.tankToWheelKilogramCo2e * 2, 1)
+    expect(emission.tankToWheelKilogramCo2e).toBeCloseTo(0.00077, 9)
   })
 
-  it("reject an emission factor of zero", () => {
-    const zeroFactor = { tankToWheelGramPerTonneKilometre: 0, wellToWheelGramPerTonneKilometre: 0 }
+  it("return zero tank-to-wheel for a zero factor, as for an electric train", () => {
+    const electricRailFactor = { tankToWheelGramPerTonneKilometre: 0, wellToWheelGramPerTonneKilometre: 6.5 }
 
-    expect(() => computeLegEmission(rotterdam, hamburg, 1250, zeroFactor)).toThrow()
+    const emission = calculateLegEmission(100, 1000, electricRailFactor)
+
+    expect(emission.tankToWheelKilogramCo2e).toBe(0)
+    expect(emission.wellToWheelKilogramCo2e).toBeCloseTo(0.65, 9)
+  })
+
+  it("reject a negative weight", () => {
+    expect(() => calculateLegEmission(411.3, -1, seaFactor)).toThrow(RangeError)
+  })
+
+  it("reject a distance that is not a finite number", () => {
+    expect(() => calculateLegEmission(Number.NaN, 1250, seaFactor)).toThrow(RangeError)
   })
 })
