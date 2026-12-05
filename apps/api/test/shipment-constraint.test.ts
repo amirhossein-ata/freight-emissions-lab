@@ -195,7 +195,20 @@ describe("shipment constraints", () => {
 
   it("reject a reference the customer already used", async () => {
     await createShipment()
-    await expect(createShipment()).rejects.toMatchObject({ constraint: "shipment_customer_id_reference_unique" })
+    await expect(createShipment()).rejects.toMatchObject({ constraint: "shipment_customer_id_lower_reference_unique" })
+  })
+
+  it("reject a reference the customer already used in another case", async () => {
+    await createShipment({ reference: "PO-1" })
+    await expect(createShipment({ reference: "po-1" })).rejects.toMatchObject({
+      constraint: "shipment_customer_id_lower_reference_unique",
+    })
+  })
+
+  it("keep the reference in the case the customer typed", async () => {
+    const shipmentId = await createShipment({ reference: "Po-1" })
+    const result = await testDatabase.pool.query(`SELECT reference FROM shipment WHERE id = $1`, [shipmentId])
+    expect(result.rows[0].reference).toBe("Po-1")
   })
 
   it("allow the same reference for a different customer", async () => {
@@ -206,6 +219,12 @@ describe("shipment constraints", () => {
   it("reject a blank reference", async () => {
     await expect(createShipment({ reference: "  " })).rejects.toMatchObject({
       constraint: "shipment_reference_check",
+    })
+  })
+
+  it("reject a reference with spaces around it", async () => {
+    await expect(createShipment({ reference: " PO-1 " })).rejects.toMatchObject({
+      constraint: "shipment_reference_trimmed_check",
     })
   })
 
