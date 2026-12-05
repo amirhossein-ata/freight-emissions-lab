@@ -1,2 +1,5 @@
-// Shared types, Zod schemas and the emissions formula live here (slice 1, step 2).
-export {}
+export { calculateDistance } from "./distance.js"
+export { calculateLegEmission } from "./emission.js"
+export type { Coordinate } from "./type/coordinate.js"
+export type { EmissionFactor } from "./type/emission-factor.js"
+export type { LegEmission } from "./type/leg-emission.js"
