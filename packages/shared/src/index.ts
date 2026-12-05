@@ -16,5 +16,5 @@ export { shipmentResponseSchema, type ShipmentResponse } from "./schema/shipment
 export type { Coordinate } from "./type/coordinate.js"
 export type { EmissionFactor } from "./type/emission-factor.js"
 export type { LegEmission } from "./type/leg-emission.js"
-export { databaseDistanceSchema, databaseWeightSchema, Distance, Weight } from "./unit.js"
+export { distanceDatabaseSchema, weightDatabaseSchema, Distance, Weight } from "./unit.js"
 export { directionSchema, transportModeSchema, type Direction, type TransportMode } from "./value-list.js"

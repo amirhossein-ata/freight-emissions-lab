@@ -26,7 +26,7 @@ describe("reference data migration", () => {
        GROUP BY location.name`,
     )
 
-    expect(result.rows.filter((row) => row.primary_code_count !== "1")).toEqual([])
+    expect(result.rows).toEqual(result.rows.map((row) => ({ ...row, primary_code_count: "1" })))
   })
 
   it("inserts one emission factor per transport mode", async () => {

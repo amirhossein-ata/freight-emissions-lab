@@ -37,10 +37,10 @@ export class Distance {
 }
 
 // pg returns Postgres numeric as a string ("1234.567") so it never loses precision.
-const databaseNumericSchema = z
+const numericDatabaseSchema = z
   .string()
   .regex(/^-?\d+(\.\d+)?$/)
   .transform(Number)
 
-export const databaseWeightSchema = databaseNumericSchema.transform(Weight.convertFromKilogram)
-export const databaseDistanceSchema = databaseNumericSchema.transform(Distance.convertFromKilometre)
+export const weightDatabaseSchema = numericDatabaseSchema.transform(Weight.convertFromKilogram)
+export const distanceDatabaseSchema = numericDatabaseSchema.transform(Distance.convertFromKilometre)

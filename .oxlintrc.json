@@ -9,7 +9,8 @@
     "freight/if-has-else": "error",
     "freight/nothing-after-if": "error",
     "freight/function-name-verb": "warn",
-    "freight/nullable-return-name": "error"
+    "freight/nullable-return-name": "error",
+    "freight/no-negation": "error"
   },
   "ignorePatterns": ["**/node_modules", "**/dist", "**/coverage"]
 }

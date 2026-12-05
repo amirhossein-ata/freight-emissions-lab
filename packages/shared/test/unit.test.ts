@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { databaseDistanceSchema, databaseWeightSchema, Distance, Weight } from "../src/unit.ts"
+import { distanceDatabaseSchema, weightDatabaseSchema, Distance, Weight } from "../src/unit.ts"
 
 describe("Weight and Distance", () => {
   it("keep kilograms and kilometres inside and convert on the way out", () => {
@@ -13,11 +13,11 @@ describe("Weight and Distance", () => {
   })
 
   it("turn the strings pg returns for numeric into instances", () => {
-    expect(databaseWeightSchema.parse("5000.000").convertToKilogram()).toBe(5000)
-    expect(databaseDistanceSchema.parse("18000.125").convertToKilometre()).toBe(18000.125)
+    expect(weightDatabaseSchema.parse("5000.000").convertToKilogram()).toBe(5000)
+    expect(distanceDatabaseSchema.parse("18000.125").convertToKilometre()).toBe(18000.125)
   })
 
   it("reject a string that is not a number", () => {
-    expect(databaseWeightSchema.safeParse("12abc").success).toBe(false)
+    expect(weightDatabaseSchema.safeParse("12abc").success).toBe(false)
   })
 })

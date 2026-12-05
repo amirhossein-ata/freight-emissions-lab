@@ -11,12 +11,12 @@ const legResultSchema = emissionAmountSchema.extend({
   calculated_at: z.iso.datetime({ offset: true }),
 })
 
-const calculatedEmissionsSchema = z.object({
+const emissionsCalculatedSchema = z.object({
   status: z.literal("calculated"),
   total: emissionAmountSchema,
   all_result: z.array(legResultSchema),
 })
 
 // The pending and failed members arrive with the outbox (ADR 0006).
-export const emissionsResponseSchema = z.discriminatedUnion("status", [calculatedEmissionsSchema])
+export const emissionsResponseSchema = z.discriminatedUnion("status", [emissionsCalculatedSchema])
 export type EmissionsResponse = z.infer<typeof emissionsResponseSchema>
