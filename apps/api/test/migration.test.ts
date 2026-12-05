@@ -1,10 +1,10 @@
 import { readdir } from "node:fs/promises"
 import { runner } from "node-pg-migrate"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabase } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
 import { migrationDirectory, migrationTable } from "./template-database.ts"
 
-let testDatabase: TestDatabase
+let testDatabase: TestDatabaseType
 
 beforeAll(async () => {
   testDatabase = await createTestDatabase()

@@ -4,13 +4,19 @@
   "type": "module",
   "scripts": {
     "build": "tsc --build",
-    "start": "node dist/main.js",
+    "start": "node --env-file-if-exists=.env dist/main.js",
     "migrate": "node-pg-migrate --migrations-dir migration --migration-file-language sql --migrations-table applied_migration"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@fastify/type-provider-zod": "^1.0.4",
     "@freight-emissions-lab/shared": "workspace:*",
+    "fastify": "^5.12.8",
+    "neverthrow": "^8.2.0",
     "node-pg-migrate": "^9.0.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",

@@ -1,4 +1,4 @@
-export type Coordinate = {
+export type CoordinateType = {
   latitude: number
   longitude: number
 }

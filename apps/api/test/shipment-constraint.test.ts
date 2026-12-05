@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { deleteAllNonReferenceRow } from "./delete-all-non-reference-row.ts"
-import { createTestDatabase, deleteTestDatabase, type TestDatabase } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
 
-type ShipmentRow = {
+type ShipmentRowType = {
   customer_id: string
   reference: string
   direction: string
@@ -10,7 +10,7 @@ type ShipmentRow = {
   shipment_date: string
 }
 
-type LegRow = {
+type LegRowType = {
   shipment_id: string
   sequence: number
   mode: string
@@ -19,7 +19,7 @@ type LegRow = {
   distance_kilometre: string
 }
 
-type EmissionResultRow = {
+type EmissionResultRowType = {
   shipment_id: string
   leg_id: string
   factor_id: string
@@ -29,7 +29,7 @@ type EmissionResultRow = {
   well_to_wheel_kilogram_co2e: string
 }
 
-let testDatabase: TestDatabase
+let testDatabase: TestDatabaseType
 let customerId: string
 let otherCustomerId: string
 let rotterdamId: string
@@ -69,8 +69,8 @@ async function getLocationId(name: string): Promise<string> {
   return result.rows[0]!.id
 }
 
-async function createShipment(change: Partial<ShipmentRow> = {}): Promise<string> {
-  const row: ShipmentRow = {
+async function createShipment(change: Partial<ShipmentRowType> = {}): Promise<string> {
+  const row: ShipmentRowType = {
     customer_id: customerId,
     reference: "PO-1001",
     direction: "outbound",
@@ -87,8 +87,8 @@ async function createShipment(change: Partial<ShipmentRow> = {}): Promise<string
   return result.rows[0]!.id
 }
 
-async function createLeg(shipmentId: string, change: Partial<LegRow> = {}): Promise<string> {
-  const row: LegRow = {
+async function createLeg(shipmentId: string, change: Partial<LegRowType> = {}): Promise<string> {
+  const row: LegRowType = {
     shipment_id: shipmentId,
     sequence: 1,
     mode: "sea",
@@ -116,9 +116,9 @@ async function createLeg(shipmentId: string, change: Partial<LegRow> = {}): Prom
 async function createEmissionResult(
   shipmentId: string,
   legId: string,
-  change: Partial<EmissionResultRow> = {},
+  change: Partial<EmissionResultRowType> = {},
 ): Promise<string> {
-  const row: EmissionResultRow = {
+  const row: EmissionResultRowType = {
     shipment_id: shipmentId,
     leg_id: legId,
     factor_id: seaFactorId,

@@ -1,4 +1,4 @@
-export type EmissionFactor = {
+export type EmissionFactorType = {
   tankToWheelGramPerTonneKilometre: number
   wellToWheelGramPerTonneKilometre: number
 }

@@ -1,11 +1,11 @@
 import { PostgreSqlContainer } from "@testcontainers/postgresql"
 import type { TestProject } from "vitest/node"
-import type { DatabaseConnection } from "./database-connection.ts"
+import type { DatabaseConnectionType } from "./database-connection.ts"
 import { createTemplateDatabase } from "./template-database.ts"
 
 export default async function startDatabaseContainer(project: TestProject) {
   const container = await new PostgreSqlContainer("postgres:18").start()
-  const databaseConnection: DatabaseConnection = {
+  const databaseConnection: DatabaseConnectionType = {
     host: container.getHost(),
     port: container.getPort(),
     user: container.getUsername(),

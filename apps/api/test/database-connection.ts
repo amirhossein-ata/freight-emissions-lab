@@ -1,4 +1,4 @@
-export type DatabaseConnection = {
+export type DatabaseConnectionType = {
   host: string
   port: number
   user: string
@@ -7,6 +7,6 @@ export type DatabaseConnection = {
 
 declare module "vitest" {
   export interface ProvidedContext {
-    databaseConnection: DatabaseConnection
+    databaseConnection: DatabaseConnectionType
   }
 }

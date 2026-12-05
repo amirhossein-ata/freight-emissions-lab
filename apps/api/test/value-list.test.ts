@@ -1,8 +1,8 @@
 import { directionSchema, transportModeSchema } from "@freight-emissions-lab/shared"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabase } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
 
-let testDatabase: TestDatabase
+let testDatabase: TestDatabaseType
 let customerId: string
 
 beforeAll(async () => {

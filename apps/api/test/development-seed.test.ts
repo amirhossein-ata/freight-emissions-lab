@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabase } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
 
 const developmentSeedPath = path.join(import.meta.dirname, "..", "seed", "development-customer.sql")
 
-let testDatabase: TestDatabase
+let testDatabase: TestDatabaseType
 
 beforeAll(async () => {
   testDatabase = await createTestDatabase()
