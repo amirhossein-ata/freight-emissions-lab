@@ -1,4 +1,5 @@
 import { err, ok, ResultAsync } from "neverthrow"
+import type pg from "pg"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { runInTransaction } from "../src/database/run-in-transaction.ts"
 import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
@@ -55,6 +56,27 @@ describe("runInTransaction", () => {
 
     await expect(work).rejects.toThrow("boom")
     expect(await findAllProbeValue()).toEqual([])
+  })
+
+  it("close the connection instead of reusing it when the rollback fails, and rethrow the work's error", async () => {
+    const allReleaseArgument: unknown[] = []
+    const client = {
+      query: async (text: string) => {
+        if (text === "ROLLBACK") {
+          throw new Error("connection lost")
+        } else {
+          return { rows: [] }
+        }
+      },
+      release: (argument?: unknown) => {
+        allReleaseArgument.push(argument)
+      },
+    }
+    const pool = { connect: async () => client } as unknown as pg.Pool
+    const work = runInTransaction(pool, () => ResultAsync.fromSafePromise(Promise.reject(new Error("boom"))))
+
+    await expect(work).rejects.toThrow("boom")
+    expect(allReleaseArgument).toEqual([true])
   })
 
   it("give the connection back to the pool on every path", async () => {

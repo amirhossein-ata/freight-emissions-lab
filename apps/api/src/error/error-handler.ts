@@ -22,7 +22,7 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
     request.log.error({ err: error }, "request failed")
     return reply.code(500).send({
       code: "error_internal",
-      message: error.message,
+      message: "An internal error occurred. Quote the request id when asking for help.",
       request_id: request.id,
     })
   }

@@ -70,13 +70,14 @@ describe("the error handler", () => {
     expect(body.all_error?.map((error) => error.path).sort()).toEqual(["label", "weight_kilogram"])
   })
 
-  it("return 500 with the request id for anything thrown", async () => {
+  it("return 500 with the request id and no internal detail for anything thrown", async () => {
     const response = await sendProbeRequest("/probe/7", JSON.stringify({ weight_kilogram: 1, label: "explode" }))
 
     expect(response.statusCode).toBe(500)
     const body = errorResponseSchema.parse(response.json())
     expect(body.code).toBe("error_internal")
     expect(body.request_id).toMatch(/^request-/)
+    expect(response.body).not.toContain("exploded")
   })
 
   it("publish the routes in the Swagger document", async () => {

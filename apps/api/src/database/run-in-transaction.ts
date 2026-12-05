@@ -21,9 +21,18 @@ async function runWorkInTransaction<Value, Failure>(
     client.release()
     return result
   } catch (error) {
-    client.release()
-    await client.query("ROLLBACK")
+    await runRollbackAndRelease(client)
     throw error
+  }
+}
+
+// A client whose ROLLBACK failed is in an unknown state, so it is closed instead of going back to the pool.
+async function runRollbackAndRelease(client: pg.PoolClient): Promise<void> {
+  try {
+    await client.query("ROLLBACK")
+    client.release()
+  } catch {
+    client.release(true)
   }
 }
 
