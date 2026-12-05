@@ -311,6 +311,13 @@ describe("leg constraints", () => {
     })
   })
 
+  it("keep a 30 metre distance to the metre", async () => {
+    const shipmentId = await createShipment()
+    const legId = await createLeg(shipmentId, { distance_kilometre: "0.03" })
+    const result = await testDatabase.pool.query(`SELECT distance_kilometre FROM leg WHERE id = $1`, [legId])
+    expect(result.rows[0].distance_kilometre).toBe("0.030")
+  })
+
   it("refuse to delete a location that a leg uses", async () => {
     const shipmentId = await createShipment()
     await createLeg(shipmentId)

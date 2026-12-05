@@ -7,7 +7,7 @@ CREATE TABLE leg (
     mode transport_mode NOT NULL,
     origin_location_id bigint NOT NULL,
     destination_location_id bigint NOT NULL,
-    distance_kilometre numeric(9, 1) NOT NULL,
+    distance_kilometre numeric(9, 3) NOT NULL,
 
     CONSTRAINT leg_primary_key PRIMARY KEY (id),
     CONSTRAINT leg_id_shipment_id_unique UNIQUE (id, shipment_id),

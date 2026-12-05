@@ -6,7 +6,7 @@ CREATE TABLE emission_result (
     leg_id uuid NOT NULL,
     factor_id bigint NOT NULL,
     weight_kilogram numeric(12, 3) NOT NULL,
-    distance_kilometre numeric(9, 1) NOT NULL,
+    distance_kilometre numeric(9, 3) NOT NULL,
     tank_to_wheel_kilogram_co2e numeric(20, 6) NOT NULL,
     well_to_wheel_kilogram_co2e numeric(20, 6) NOT NULL,
     calculated_at timestamptz NOT NULL DEFAULT now(),
