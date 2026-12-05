@@ -31,7 +31,7 @@ Every error response, whatever the status, has this shape:
   "request_id": "req-1a2b3c",
   "all_error": [
     { "path": "weight_kilogram", "code": "too_small", "message": "Must be greater than 0" },
-    { "path": "all_leg.0.origin_code", "code": "unknown_location_code", "message": "No location with code NLXXX" }
+    { "path": "all_leg.0.origin_code", "code": "location_code_unknown", "message": "No location with code NLXXX" }
   ]
 }
 ```
