@@ -1,16 +1,16 @@
 import { DatabaseError } from "pg"
-import type { ShipmentError } from "../error/shipment-error.js"
+import type { ShipmentErrorType } from "../error/shipment-error.js"
 
-export type ConstraintContext = {
+export type ConstraintContextType = {
   customerId: string
   reference: string
 }
 
-type ConstraintRule = "unexpected" | ((context: ConstraintContext) => ShipmentError)
+type ConstraintRuleType = "unexpected" | ((context: ConstraintContextType) => ShipmentErrorType)
 
 // Every constraint on the tables this API writes. "unexpected" means the request schema or an earlier
 // step already rules it out, so a violation is a bug and stays a 500. A test fails when one is missing.
-export const ruleByConstraint: Record<string, ConstraintRule> = {
+export const ruleByConstraint: Record<string, ConstraintRuleType> = {
   shipment_customer_id_lower_reference_unique: (context) => ({
     type: "reference_duplicate",
     reference: context.reference,
@@ -40,7 +40,7 @@ export const ruleByConstraint: Record<string, ConstraintRule> = {
   emission_result_factor_id_foreign_key: "unexpected",
 }
 
-export function convertConstraintError(error: unknown, context: ConstraintContext): ShipmentError {
+export function convertConstraintError(error: unknown, context: ConstraintContextType): ShipmentErrorType {
   const rule = findRuleOrUndefined(error)
   if (rule === undefined || rule === "unexpected") {
     throw error
@@ -49,7 +49,7 @@ export function convertConstraintError(error: unknown, context: ConstraintContex
   }
 }
 
-function findRuleOrUndefined(error: unknown): ConstraintRule | undefined {
+function findRuleOrUndefined(error: unknown): ConstraintRuleType | undefined {
   if (error instanceof DatabaseError) {
     return ruleByConstraint[error.constraint ?? ""]
   } else {

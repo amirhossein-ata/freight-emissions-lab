@@ -3,17 +3,17 @@ import {
   weightDatabaseSchema,
   directionSchema,
   transportModeSchema,
-  type Direction,
-  type ShipmentResponse,
-  type TransportMode,
+  type DirectionType,
+  type ShipmentResponseType,
+  type TransportModeType,
 } from "@freight-emissions-lab/shared"
 import { ResultAsync } from "neverthrow"
 import type pg from "pg"
 import { z } from "zod"
 import { convertConstraintError } from "../database/constraint-error.js"
-import type { ShipmentError } from "../error/shipment-error.js"
+import type { ShipmentErrorType } from "../error/shipment-error.js"
 
-export type LocationRow = {
+export type LocationRowType = {
   code: string
   id: string
   name: string
@@ -21,22 +21,22 @@ export type LocationRow = {
   longitude: number
 }
 
-export type EmissionFactorRow = {
+export type EmissionFactorRowType = {
   id: string
-  mode: TransportMode
+  mode: TransportModeType
   tankToWheelGramPerTonneKilometre: number
   wellToWheelGramPerTonneKilometre: number
 }
 
-export type LegInsert = {
+export type LegInsertType = {
   sequence: number
-  mode: TransportMode
+  mode: TransportModeType
   originLocationId: string
   destinationLocationId: string
   distanceKilometre: number
 }
 
-export type EmissionResultInsert = {
+export type EmissionResultInsertType = {
   factorId: string
   weightKilogram: number
   distanceKilometre: number
@@ -44,10 +44,10 @@ export type EmissionResultInsert = {
   wellToWheelKilogramCo2e: number
 }
 
-export type ShipmentInsert = {
+export type ShipmentInsertType = {
   customerId: string
   reference: string
-  direction: Direction
+  direction: DirectionType
   weightKilogram: number
   shipmentDate: string
 }
@@ -57,7 +57,7 @@ export async function hasCustomer(client: pg.PoolClient, customerId: string): Pr
   return result.rowCount === 1
 }
 
-export async function findAllLocationByCode(client: pg.PoolClient, allCode: string[]): Promise<LocationRow[]> {
+export async function findAllLocationByCode(client: pg.PoolClient, allCode: string[]): Promise<LocationRowType[]> {
   const result = await client.query<{ code: string; id: string; name: string; latitude: string; longitude: string }>(
     `SELECT location_code.code, location.id, location.name, location.latitude, location.longitude
      FROM location_code
@@ -70,12 +70,12 @@ export async function findAllLocationByCode(client: pg.PoolClient, allCode: stri
 
 export async function findAllEmissionFactorCurrent(
   client: pg.PoolClient,
-  allMode: TransportMode[],
+  allMode: TransportModeType[],
   shipmentDate: string,
-): Promise<EmissionFactorRow[]> {
+): Promise<EmissionFactorRowType[]> {
   const result = await client.query<{
     id: string
-    mode: TransportMode
+    mode: TransportModeType
     tank_to_wheel_gram_per_tonne_kilometre: string
     well_to_wheel_gram_per_tonne_kilometre: string
   }>(
@@ -95,13 +95,13 @@ export async function findAllEmissionFactorCurrent(
 }
 
 // The unique index on (customer_id, lower(reference)) decides duplicates, so concurrent requests cannot race.
-export function createShipmentRow(client: pg.PoolClient, shipment: ShipmentInsert): ResultAsync<string, ShipmentError> {
+export function createShipmentRow(client: pg.PoolClient, shipment: ShipmentInsertType): ResultAsync<string, ShipmentErrorType> {
   return ResultAsync.fromPromise(runShipmentInsert(client, shipment), (error) =>
     convertConstraintError(error, { customerId: shipment.customerId, reference: shipment.reference }),
   )
 }
 
-async function runShipmentInsert(client: pg.PoolClient, shipment: ShipmentInsert): Promise<string> {
+async function runShipmentInsert(client: pg.PoolClient, shipment: ShipmentInsertType): Promise<string> {
   const result = await client.query<{ id: string }>(
     `INSERT INTO shipment (customer_id, reference, direction, weight_kilogram, shipment_date)
      VALUES ($1, $2, $3, $4, $5)
@@ -114,7 +114,7 @@ async function runShipmentInsert(client: pg.PoolClient, shipment: ShipmentInsert
 export async function createAllLegRow(
   client: pg.PoolClient,
   shipmentId: string,
-  allLeg: LegInsert[],
+  allLeg: LegInsertType[],
 ): Promise<string[]> {
   const result = await client.query<{ id: string }>(
     `INSERT INTO leg (shipment_id, sequence, mode, origin_location_id, destination_location_id, distance_kilometre)
@@ -137,7 +137,7 @@ export async function createAllEmissionResultRow(
   client: pg.PoolClient,
   shipmentId: string,
   allLegId: string[],
-  allResult: EmissionResultInsert[],
+  allResult: EmissionResultInsertType[],
 ): Promise<void> {
   await client.query(
     `INSERT INTO emission_result (
@@ -187,7 +187,7 @@ export async function findShipmentOrNull(
   client: pg.PoolClient | pg.Pool,
   customerId: string,
   shipmentId: string,
-): Promise<ShipmentResponse | null> {
+): Promise<ShipmentResponseType | null> {
   const shipmentResult = await client.query(
     `SELECT id, customer_id, reference, direction, weight_kilogram,
          shipment_date::text AS shipment_date, created_at, updated_at
@@ -221,7 +221,7 @@ export async function findShipmentOrNull(
 function buildShipmentResponse(
   shipment: z.infer<typeof shipmentRowSchema>,
   allLeg: z.infer<typeof legRowSchema>[],
-): ShipmentResponse {
+): ShipmentResponseType {
   return {
     id: shipment.id,
     customer_id: shipment.customer_id,

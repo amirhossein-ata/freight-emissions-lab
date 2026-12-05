@@ -1,16 +1,16 @@
 import {
   calculateDistance,
   calculateLegEmission,
-  type CreateShipmentRequest,
-  type FieldError,
-  type LegRequest,
-  type ShipmentResponse,
-  type TransportMode,
+  type CreateShipmentRequestType,
+  type FieldErrorType,
+  type LegRequestType,
+  type ShipmentResponseType,
+  type TransportModeType,
 } from "@freight-emissions-lab/shared"
 import { err, ok, ResultAsync, type Result } from "neverthrow"
 import type pg from "pg"
 import { runInTransaction } from "../database/run-in-transaction.js"
-import type { ShipmentError } from "../error/shipment-error.js"
+import type { ShipmentErrorType } from "../error/shipment-error.js"
 import {
   createAllEmissionResultRow,
   createAllLegRow,
@@ -19,29 +19,29 @@ import {
   findAllLocationByCode,
   findShipmentOrNull,
   hasCustomer,
-  type EmissionFactorRow,
-  type LocationRow,
+  type EmissionFactorRowType,
+  type LocationRowType,
 } from "./shipment-query.js"
 
-type LegLocated = LegRequest & {
-  origin: LocationRow
-  destination: LocationRow
+type LegLocatedType = LegRequestType & {
+  origin: LocationRowType
+  destination: LocationRowType
 }
 
-type LegPriced = LegLocated & {
-  factor: EmissionFactorRow
+type LegPricedType = LegLocatedType & {
+  factor: EmissionFactorRowType
 }
 
 // numeric(9, 3) keeps three decimals; the emissions are calculated from the same rounded distance that is stored.
-function calculateDistanceStored(origin: LocationRow, destination: LocationRow): number {
+function calculateDistanceStored(origin: LocationRowType, destination: LocationRowType): number {
   return Math.round(calculateDistance(origin, destination) * 1000) / 1000
 }
 
 export function createShipment(
   pool: pg.Pool,
   customerId: string,
-  request: CreateShipmentRequest,
-): ResultAsync<ShipmentResponse, ShipmentError> {
+  request: CreateShipmentRequestType,
+): ResultAsync<ShipmentResponseType, ShipmentErrorType> {
   return runInTransaction(pool, (client) =>
     validateCustomer(client, customerId)
       .andThen(() => findAllLegLocated(client, request.all_leg))
@@ -50,9 +50,9 @@ export function createShipment(
   ).andThen((shipmentId) => getShipment(pool, customerId, shipmentId))
 }
 
-function validateCustomer(client: pg.PoolClient, customerId: string): ResultAsync<void, ShipmentError> {
+function validateCustomer(client: pg.PoolClient, customerId: string): ResultAsync<void, ShipmentErrorType> {
   return new ResultAsync(
-    hasCustomer(client, customerId).then((isFound): Result<void, ShipmentError> => {
+    hasCustomer(client, customerId).then((isFound): Result<void, ShipmentErrorType> => {
       if (isFound) {
         return ok(undefined)
       } else {
@@ -62,7 +62,7 @@ function validateCustomer(client: pg.PoolClient, customerId: string): ResultAsyn
   )
 }
 
-function findAllLegLocated(client: pg.PoolClient, allLeg: LegRequest[]): ResultAsync<LegLocated[], ShipmentError> {
+function findAllLegLocated(client: pg.PoolClient, allLeg: LegRequestType[]): ResultAsync<LegLocatedType[], ShipmentErrorType> {
   const allCode = [...new Set(allLeg.flatMap((leg) => [leg.origin_code, leg.destination_code]))]
   return new ResultAsync(
     findAllLocationByCode(client, allCode).then((allLocation) => {
@@ -73,9 +73,9 @@ function findAllLegLocated(client: pg.PoolClient, allLeg: LegRequest[]): ResultA
 }
 
 function buildAllLegLocated(
-  allLeg: LegRequest[],
-  locationByCode: Map<string, LocationRow>,
-): Result<LegLocated[], ShipmentError> {
+  allLeg: LegRequestType[],
+  locationByCode: Map<string, LocationRowType>,
+): Result<LegLocatedType[], ShipmentErrorType> {
   const allFieldError = allLeg.flatMap((leg, index) => validateLegLocation(leg, index, locationByCode))
   if (allFieldError.length > 0) {
     return err({ type: "location_invalid", allFieldError })
@@ -90,7 +90,7 @@ function buildAllLegLocated(
   }
 }
 
-function validateLegLocation(leg: LegRequest, index: number, locationByCode: Map<string, LocationRow>): FieldError[] {
+function validateLegLocation(leg: LegRequestType, index: number, locationByCode: Map<string, LocationRowType>): FieldErrorType[] {
   const origin = locationByCode.get(leg.origin_code)
   const destination = locationByCode.get(leg.destination_code)
   const allEndUnknown = [
@@ -119,10 +119,10 @@ function validateLegLocation(leg: LegRequest, index: number, locationByCode: Map
 
 function findAllLegPriced(
   client: pg.PoolClient,
-  allLeg: LegLocated[],
+  allLeg: LegLocatedType[],
   shipmentDate: string,
-): ResultAsync<LegPriced[], ShipmentError> {
-  const allMode: TransportMode[] = [...new Set(allLeg.map((leg) => leg.mode))]
+): ResultAsync<LegPricedType[], ShipmentErrorType> {
+  const allMode: TransportModeType[] = [...new Set(allLeg.map((leg) => leg.mode))]
   return new ResultAsync(
     findAllEmissionFactorCurrent(client, allMode, shipmentDate).then((allFactor) => {
       const factorByMode = new Map(allFactor.map((factor) => [factor.mode, factor]))
@@ -132,11 +132,11 @@ function findAllLegPriced(
 }
 
 function buildAllLegPriced(
-  allLeg: LegLocated[],
-  factorByMode: Map<TransportMode, EmissionFactorRow>,
+  allLeg: LegLocatedType[],
+  factorByMode: Map<TransportModeType, EmissionFactorRowType>,
   shipmentDate: string,
-): Result<LegPriced[], ShipmentError> {
-  const allFieldError: FieldError[] = allLeg
+): Result<LegPricedType[], ShipmentErrorType> {
+  const allFieldError: FieldErrorType[] = allLeg
     .map((leg, index) => ({ leg, index }))
     .filter(({ leg }) => factorByMode.get(leg.mode) === undefined)
     .map(({ leg, index }) => ({
@@ -154,9 +154,9 @@ function buildAllLegPriced(
 function createShipmentWithLeg(
   client: pg.PoolClient,
   customerId: string,
-  request: CreateShipmentRequest,
-  allLegPriced: LegPriced[],
-): ResultAsync<string, ShipmentError> {
+  request: CreateShipmentRequestType,
+  allLegPriced: LegPricedType[],
+): ResultAsync<string, ShipmentErrorType> {
   const allLeg = allLegPriced.map((leg) => ({
     ...leg,
     distanceKilometre: calculateDistanceStored(leg.origin, leg.destination),
@@ -178,7 +178,7 @@ async function createLegAndEmissionResult(
   client: pg.PoolClient,
   shipmentId: string,
   weightKilogram: number,
-  allLeg: (LegPriced & { distanceKilometre: number })[],
+  allLeg: (LegPricedType & { distanceKilometre: number })[],
 ): Promise<void> {
   const allLegId = await createAllLegRow(
     client,
@@ -212,7 +212,7 @@ function getShipment(
   client: pg.Pool,
   customerId: string,
   shipmentId: string,
-): ResultAsync<ShipmentResponse, ShipmentError> {
+): ResultAsync<ShipmentResponseType, ShipmentErrorType> {
   return ResultAsync.fromSafePromise(
     findShipmentOrNull(client, customerId, shipmentId).then((shipment) => {
       if (shipment === null) {
