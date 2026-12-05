@@ -129,6 +129,40 @@ async function findLocationByCodeOrUndefined(code: string): Promise<Location | u
 
 Enforced by a custom rule in this repo's Oxlint plugin. The linter has no type information, so it checks what it can see: a return type that includes `null` or `undefined` (also inside `Promise<...>`), or, without a return type, a `return null` or `return undefined`. A function that returns nothing (`void`) is not affected.
 
+## Conditions and names, added Dec 5 2026
+
+### 9. No negations
+
+Write every condition positively: no `!`, no `!==` or `!=`, and no comparison with `false`. Turn the condition around and swap the branches, or name a helper after the positive case. Enforced by the custom rule `freight/no-negation`. Applies to TypeScript; migrations that already ran keep their SQL.
+
+```ts
+// Not allowed
+if (location !== undefined) { ... } else { ... }
+if (!isValid) { ... } else { ... }
+if (isReady === false) { ... } else { ... }
+
+// Allowed
+if (location === undefined) { ... } else { ... }
+if (isValid) { ... } else { ... }
+allInput.every(isValidQuantity)
+```
+
+A TypeScript non-null assertion (`value!`) is not a negation and is not affected.
+
+### 10. Names go from big to small
+
+A name starts with the main thing and then adds its modifiers: `userActive`, not `activeUser`. This holds for variables, constants, types and error codes. Function names still start with their verb (rule 4), followed by the thing, big to small.
+
+| Write | Not |
+|---|---|
+| `legPrevious` | `previousLeg` |
+| `weightKilogramMaximum` | `maximumWeightKilogram` |
+| `findAllEmissionFactorCurrent` | `findAllCurrentEmissionFactor` |
+| `LegLocated` | `LocatedLeg` |
+| `"reference_duplicate"` | `"duplicate_reference"` |
+
+Checked in review; a linter can't tell a modifier from a noun.
+
 ## Applying these rules
 
 - New code and docs follow these rules from the start.

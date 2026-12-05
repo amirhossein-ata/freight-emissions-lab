@@ -99,3 +99,19 @@ ruleTester.run("nullable-return-name", getRule("nullable-return-name"), {
     },
   ],
 })
+
+ruleTester.run("no-negation", getRule("no-negation"), {
+  valid: [
+    "if (a === b) { c() } else { d() }",
+    "if (isReady) { c() } else { d() }",
+    "if (a === true) { c() } else { d() }",
+    "const value = a!.b",
+  ],
+  invalid: [
+    { code: "if (!isReady) { c() } else { d() }", errors: [{ message: /Avoid `!`/ }] },
+    { code: "if (a !== b) { c() } else { d() }", errors: [{ message: /Avoid `!==`/ }] },
+    { code: "if (a != b) { c() } else { d() }", errors: [{ message: /Avoid `!=`/ }] },
+    { code: "if (isReady === false) { c() } else { d() }", errors: [{ message: /comparing with `false`/ }] },
+    { code: "const ok = false == isReady", errors: [{ message: /comparing with `false`/ }] },
+  ],
+})

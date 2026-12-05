@@ -50,6 +50,42 @@ const nothingAfterIf = defineRule({
   },
 })
 
+// Rule 9: conditions are written positively. No `!`, `!==` or `!=`, and no
+// comparison with `false`: turn the condition around and swap the branches.
+const noNegation = defineRule({
+  meta: {
+    type: "suggestion",
+    docs: { description: "No negations in conditions (coding standards, rule 9)." },
+  },
+  create(context) {
+    return {
+      UnaryExpression(node) {
+        if (node.operator === "!") {
+          context.report({ node, message: "Avoid `!`. Write the positive condition and swap the branches (coding standards, rule 9)." })
+        } else {
+          return
+        }
+      },
+      BinaryExpression(node) {
+        if (node.operator === "!==" || node.operator === "!=") {
+          context.report({
+            node,
+            message: `Avoid \`${node.operator}\`. Compare with \`===\` and swap the branches (coding standards, rule 9).`,
+          })
+        } else if ((node.operator === "===" || node.operator === "==") && (isFalseLiteral(node.left) || isFalseLiteral(node.right))) {
+          context.report({ node, message: "Avoid comparing with `false`. Use the positive condition (coding standards, rule 9)." })
+        } else {
+          return
+        }
+      },
+    }
+  },
+})
+
+function isFalseLiteral(node: Node): boolean {
+  return node.type === "Literal" && node.raw === "false"
+}
+
 // Rule 4: functions start with a verb from the list. A verb not on the list
 // only warns, because the list is open: add the verb to the table instead.
 const allListedVerb = findAllListedVerb()
@@ -178,10 +214,16 @@ function isFunctionExpression(node: Node | null): boolean {
 // The identifier that names a function: its own name, the variable it is
 // assigned to, or the class method it is. Returns null for unnamed functions.
 function findNameNodeOrNull(node: FunctionNode): NameNode | null {
+  if (node.type === "FunctionDeclaration") {
+    return node.id ?? findAssignedNameNodeOrNull(node)
+  } else {
+    return findAssignedNameNodeOrNull(node)
+  }
+}
+
+function findAssignedNameNodeOrNull(node: FunctionNode): NameNode | null {
   const parent = node.parent
-  if (node.type === "FunctionDeclaration" && node.id !== null) {
-    return node.id
-  } else if (parent.type === "VariableDeclarator" && parent.id.type === "Identifier") {
+  if (parent.type === "VariableDeclarator" && parent.id.type === "Identifier") {
     return parent.id
   } else if (parent.type === "MethodDefinition" && parent.kind === "method" && parent.key.type === "Identifier") {
     return parent.key
@@ -191,9 +233,16 @@ function findNameNodeOrNull(node: FunctionNode): NameNode | null {
 }
 
 function determineMissingValue(node: FunctionNode, fromReturnStatement: MissingValue): MissingValue {
-  if (node.returnType !== null && node.returnType !== undefined) {
-    return determineMissingValueInType(node.returnType.typeAnnotation)
-  } else if (node.type === "ArrowFunctionExpression" && node.expression) {
+  const returnType = node.returnType ?? null
+  if (returnType === null) {
+    return determineMissingValueWithoutType(node, fromReturnStatement)
+  } else {
+    return determineMissingValueInType(returnType.typeAnnotation)
+  }
+}
+
+function determineMissingValueWithoutType(node: FunctionNode, fromReturnStatement: MissingValue): MissingValue {
+  if (node.type === "ArrowFunctionExpression" && node.expression) {
     return {
       isNull: isNullExpression(node.body),
       isUndefined: isUndefinedExpression(node.body),
@@ -330,5 +379,6 @@ export default definePlugin({
     "nothing-after-if": nothingAfterIf,
     "function-name-verb": functionNameVerb,
     "nullable-return-name": nullableReturnName,
+    "no-negation": noNegation,
   },
 })
