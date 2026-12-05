@@ -1,8 +1,8 @@
-import type { FieldError } from "@freight-emissions-lab/shared"
+import type { FieldErrorType } from "@freight-emissions-lab/shared"
 import { hasZodFastifySchemaValidationErrors } from "@fastify/type-provider-zod"
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 
-export function buildProblemCountMessage(allFieldError: FieldError[]): string {
+export function buildProblemCountMessage(allFieldError: FieldErrorType[]): string {
   if (allFieldError.length === 1) {
     return "The request has 1 problem."
   } else {

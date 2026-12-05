@@ -115,3 +115,15 @@ ruleTester.run("no-negation", getRule("no-negation"), {
     { code: "const ok = false == isReady", errors: [{ message: /comparing with `false`/ }] },
   ],
 })
+
+ruleTester.run("type-name-suffix", getRule("type-name-suffix"), {
+  valid: [
+    "type ShipmentType = { id: string }",
+    "interface LegType { id: string }",
+    'declare module "vitest" { export interface ProvidedContext { a: string } }',
+  ],
+  invalid: [
+    { code: "type Shipment = { id: string }", errors: [{ message: /ShipmentType/ }] },
+    { code: "interface Leg { id: string }", errors: [{ message: /LegType/ }] },
+  ],
+})

@@ -1,13 +1,13 @@
 import path from "node:path"
 import { runner } from "node-pg-migrate"
 import pg from "pg"
-import type { DatabaseConnection } from "./database-connection.ts"
+import type { DatabaseConnectionType } from "./database-connection.ts"
 
 export const templateDatabaseName = "freight_emissions_template"
 export const migrationDirectory = path.join(import.meta.dirname, "..", "migration")
 export const migrationTable = "applied_migration"
 
-export async function createTemplateDatabase(databaseConnection: DatabaseConnection): Promise<void> {
+export async function createTemplateDatabase(databaseConnection: DatabaseConnectionType): Promise<void> {
   const administrationClient = new pg.Client({ ...databaseConnection, database: "postgres" })
   await administrationClient.connect()
   try {

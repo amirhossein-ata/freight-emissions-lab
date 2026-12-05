@@ -19,4 +19,4 @@ const emissionsCalculatedSchema = z.object({
 
 // The pending and failed members arrive with the outbox (ADR 0006).
 export const emissionsResponseSchema = z.discriminatedUnion("status", [emissionsCalculatedSchema])
-export type EmissionsResponse = z.infer<typeof emissionsResponseSchema>
+export type EmissionsResponseType = z.infer<typeof emissionsResponseSchema>

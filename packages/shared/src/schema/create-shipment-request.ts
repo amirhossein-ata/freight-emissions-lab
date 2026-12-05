@@ -27,16 +27,16 @@ const legRequestSchema = z
     destination_code: locationCodeSchema,
   })
   .superRefine(validateLegEnd)
-export type LegRequest = z.infer<typeof legRequestSchema>
+export type LegRequestType = z.infer<typeof legRequestSchema>
 
-function validateLegChain(allLeg: LegRequest[], context: z.RefinementCtx): void {
+function validateLegChain(allLeg: LegRequestType[], context: z.RefinementCtx): void {
   allLeg.forEach((leg, index) => {
     validateLegSequence(leg, index, context)
     validateLegConnection(allLeg, index, context)
   })
 }
 
-function validateLegSequence(leg: LegRequest, index: number, context: z.RefinementCtx): void {
+function validateLegSequence(leg: LegRequestType, index: number, context: z.RefinementCtx): void {
   if (leg.sequence === index + 1) {
     return
   } else {
@@ -48,7 +48,7 @@ function validateLegSequence(leg: LegRequest, index: number, context: z.Refineme
   }
 }
 
-function validateLegConnection(allLeg: LegRequest[], index: number, context: z.RefinementCtx): void {
+function validateLegConnection(allLeg: LegRequestType[], index: number, context: z.RefinementCtx): void {
   const legPrevious = allLeg[index - 1]
   if (legPrevious === undefined || legPrevious.destination_code === allLeg[index]!.origin_code) {
     return
@@ -68,4 +68,4 @@ export const createShipmentRequestSchema = z.object({
   shipment_date: z.iso.date(),
   all_leg: z.array(legRequestSchema).min(1).max(20).superRefine(validateLegChain),
 })
-export type CreateShipmentRequest = z.infer<typeof createShipmentRequestSchema>
+export type CreateShipmentRequestType = z.infer<typeof createShipmentRequestSchema>

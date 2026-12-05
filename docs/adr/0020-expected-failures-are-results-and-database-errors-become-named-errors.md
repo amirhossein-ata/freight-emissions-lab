@@ -12,7 +12,7 @@ Creating a shipment runs several steps inside one transaction (issue #29), and e
 How a database error becomes an API error:
 - **try/catch in each route.** Simple, and easy to forget on the next route.
 - **One central map from constraint name to HTTP error, used by the error handler.** One file, but the HTTP layer knows the schema, and each new transport needs its own map.
-- **Named errors from the data layer.** The data layer turns a constraint name into a named error (`ReferenceDuplicateError`); each transport maps named errors to its own format. Cleaner layers, a little more code.
+- **Named errors from the data layer.** The data layer turns a constraint name into a named error (`ReferenceDuplicateErrorType`); each transport maps named errors to its own format. Cleaner layers, a little more code.
 
 How steps report failure:
 - **Plain async functions that throw named errors.** Closest to everyday TypeScript, but the failures are invisible in the types.

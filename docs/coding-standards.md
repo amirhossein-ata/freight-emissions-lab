@@ -130,7 +130,7 @@ async function findLocationByCodeOrUndefined(code: string): Promise<Location | u
 
 Enforced by a custom rule in this repo's Oxlint plugin. The linter has no type information, so it checks what it can see: a return type that includes `null` or `undefined` (also inside `Promise<...>`), or, without a return type, a `return null` or `return undefined`. A function that returns nothing (`void`) is not affected.
 
-## Conditions and names, added Dec 5 2026
+## Conditions, names and types, added Dec 5 2026
 
 ### 9. No negations
 
@@ -163,6 +163,10 @@ A name starts with the main thing and then adds its modifiers: `userActive`, not
 | `"reference_duplicate"` | `"duplicate_reference"` |
 
 Checked in review; a linter can't tell a modifier from a noun.
+
+### 11. Type names end in `Type`
+
+Every `type` and `interface` name ends in `Type`, so a reader can tell a type from a value at a glance: `ShipmentResponseType`, `CoordinateType`, `ReferenceDuplicateErrorType`. Classes keep plain names (`Weight`), because a class is also a value. An interface inside `declare module` extends a library's own type and keeps the library's name. Enforced by the custom rule `freight/type-name-suffix`.
 
 ## Applying these rules
 

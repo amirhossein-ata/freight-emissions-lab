@@ -27,4 +27,4 @@ export const shipmentResponseSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
   all_leg: z.array(legResponseSchema),
 })
-export type ShipmentResponse = z.infer<typeof shipmentResponseSchema>
+export type ShipmentResponseType = z.infer<typeof shipmentResponseSchema>

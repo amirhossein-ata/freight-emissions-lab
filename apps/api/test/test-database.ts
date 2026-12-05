@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto"
 import pg from "pg"
 import { inject } from "vitest"
-import type { DatabaseConnection } from "./database-connection.ts"
+import type { DatabaseConnectionType } from "./database-connection.ts"
 import { templateDatabaseName } from "./template-database.ts"
 
-export type TestDatabase = {
+export type TestDatabaseType = {
   name: string
-  connection: DatabaseConnection & { database: string }
+  connection: DatabaseConnectionType & { database: string }
   pool: pg.Pool
 }
 
-export async function createTestDatabase(): Promise<TestDatabase> {
+export async function createTestDatabase(): Promise<TestDatabaseType> {
   const databaseConnection = inject("databaseConnection")
   const name = generateTestDatabaseName()
   await runAdministrationQuery(`CREATE DATABASE ${name} TEMPLATE ${templateDatabaseName}`)
@@ -18,7 +18,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return { name, connection, pool: new pg.Pool(connection) }
 }
 
-export async function deleteTestDatabase(testDatabase: TestDatabase): Promise<void> {
+export async function deleteTestDatabase(testDatabase: TestDatabaseType): Promise<void> {
   await testDatabase.pool.end()
   await runAdministrationQuery(`DROP DATABASE ${testDatabase.name} WITH (FORCE)`)
 }
