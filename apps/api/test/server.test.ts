@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod"
 import type { FastifyInstance } from "fastify"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { z } from "zod"
-import { buildServer } from "../src/server.ts"
+import { buildServer } from "@/server.ts"
 
 // A route that exists only in this test, to drive every path through the error handler.
 const handleProbeRoute: FastifyPluginAsyncZod = async (app) => {

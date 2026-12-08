@@ -1,4 +1,4 @@
-import type { CoordinateType } from "./type/coordinate.js"
+import type { CoordinateType } from "@/type/coordinate.js"
 
 // Physical constant: the Earth's mean radius in kilometres (International Union of Geodesy and Geophysics).
 const earthRadiusKilometre = 6371

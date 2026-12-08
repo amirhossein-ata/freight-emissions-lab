@@ -1,6 +1,6 @@
 import type { ControlledTransaction, Kysely, Transaction } from "kysely"
 import { ResultAsync, type Result } from "neverthrow"
-import type { DatabaseType } from "./database.js"
+import type { DatabaseType } from "@/database/database.js"
 
 // Commits only when the work returns ok. A failed Result does not throw, so it needs its own rollback.
 export function runInTransaction<Value, Failure>(

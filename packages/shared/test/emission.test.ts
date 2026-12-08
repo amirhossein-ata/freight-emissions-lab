@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calculateLegEmission } from "../src/emission.ts"
+import { calculateLegEmission } from "@/emission.ts"
 
 const seaFactor = { tankToWheelGramPerTonneKilometre: 7.7, wellToWheelGramPerTonneKilometre: 8.9 }
 

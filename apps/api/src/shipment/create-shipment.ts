@@ -9,9 +9,9 @@ import {
 } from "@freight-emissions-lab/shared"
 import { err, ok, ResultAsync, type Result } from "neverthrow"
 import type { Kysely } from "kysely"
-import type { DatabaseType } from "../database/database.js"
-import { runInTransaction } from "../database/run-in-transaction.js"
-import type { ShipmentErrorType } from "../error/shipment-error.js"
+import type { DatabaseType } from "@/database/database.js"
+import { runInTransaction } from "@/database/run-in-transaction.js"
+import type { ShipmentErrorType } from "@/error/shipment-error.js"
 import {
   createAllEmissionResultRow,
   createAllLegRow,
@@ -22,7 +22,7 @@ import {
   hasCustomer,
   type EmissionFactorRowType,
   type LocationRowType,
-} from "./shipment-query.js"
+} from "@/shipment/shipment-query.js"
 
 type LegLocatedType = LegRequestType & {
   origin: LocationRowType

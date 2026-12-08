@@ -6,7 +6,7 @@ export default defineConfig({
     projects: [
       "apps/*",
       "packages/*",
-      { test: { name: "lint", include: ["lint/**/*.test.ts"] } },
+      { resolve: { tsconfigPaths: true }, test: { name: "lint", include: ["lint/**/*.test.ts"] } },
     ],
     passWithNoTests: true,
   },

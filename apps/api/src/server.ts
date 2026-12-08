@@ -7,7 +7,7 @@ import {
   type FastifyPluginAsyncZod,
 } from "@fastify/type-provider-zod"
 import Fastify, { type FastifyServerOptions } from "fastify"
-import { handleError } from "./error/error-handler.js"
+import { handleError } from "@/error/error-handler.js"
 
 export async function buildServer(logger: FastifyServerOptions["logger"], allRoute: FastifyPluginAsyncZod[]) {
   const app = Fastify({ logger, requestIdHeader: false, genReqId: generateRequestId })

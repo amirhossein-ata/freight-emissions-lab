@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { ruleByConstraint } from "../src/database/constraint-error.ts"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
+import { ruleByConstraint } from "@/database/constraint-error.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
 
 let testDatabase: TestDatabaseType
 

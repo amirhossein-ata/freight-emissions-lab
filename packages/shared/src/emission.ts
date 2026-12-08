@@ -1,5 +1,5 @@
-import type { EmissionFactorType } from "./type/emission-factor.js"
-import type { LegEmissionType } from "./type/leg-emission.js"
+import type { EmissionFactorType } from "@/type/emission-factor.js"
+import type { LegEmissionType } from "@/type/leg-emission.js"
 
 const kilogramPerTonne = 1000
 const gramPerKilogram = 1000

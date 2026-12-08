@@ -1,7 +1,7 @@
 import path from "node:path"
 import { runner } from "node-pg-migrate"
 import pg from "pg"
-import type { DatabaseConnectionType } from "./database-connection.ts"
+import type { DatabaseConnectionType } from "@test/database-connection.ts"
 
 export const templateDatabaseName = "freight_emissions_template"
 export const migrationDirectory = path.join(import.meta.dirname, "..", "migration")

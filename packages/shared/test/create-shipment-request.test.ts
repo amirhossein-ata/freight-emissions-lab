@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createShipmentRequestSchema } from "../src/schema/create-shipment-request.ts"
+import { createShipmentRequestSchema } from "@/schema/create-shipment-request.ts"
 
 function buildRequest(override: Record<string, unknown> = {}) {
   return {

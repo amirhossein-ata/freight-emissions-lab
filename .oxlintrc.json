@@ -11,7 +11,18 @@
     "freight/function-name-verb": "warn",
     "freight/nullable-return-name": "error",
     "freight/no-negation": "error",
-    "freight/type-name-suffix": "error"
+    "freight/type-name-suffix": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["./*", "../*"],
+            "message": "Import through a path alias such as @/ instead of a relative path (ADR 0022)."
+          }
+        ]
+      }
+    ]
   },
   "ignorePatterns": ["**/node_modules", "**/dist", "**/coverage", "apps/api/src/database/generated"]
 }

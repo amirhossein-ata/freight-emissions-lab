@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { distanceDatabaseSchema, Distance } from "../src/unit/distance.ts"
-import { weightDatabaseSchema, Weight } from "../src/unit/weight.ts"
+import { distanceDatabaseSchema, Distance } from "@/unit/distance.ts"
+import { weightDatabaseSchema, Weight } from "@/unit/weight.ts"
 
 describe("Weight and Distance", () => {
   it("keep kilograms and kilometres inside and convert on the way out", () => {

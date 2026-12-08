@@ -4,6 +4,7 @@
   "references": [
     { "path": "./packages/shared" },
     { "path": "./apps/api" },
+    { "path": "./packages/shared/test" },
     { "path": "./tsconfig.tooling.json" }
   ]
 }
