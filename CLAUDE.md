@@ -27,7 +27,7 @@ A learning project: a freight emissions backend (Postgres, Kafka, gRPC, GraphQL,
 
 ## Stack
 
-Node.js + TypeScript, Bun for packages and scripts (Bun workspaces; Node runs the apps), Oxlint, Fastify, `pg` with raw SQL, `node-pg-migrate`, Zod, Vitest + Testcontainers, Kafka (KRaft, client choice goes in an ADR), `@grpc/grpc-js`, GraphQL Yoga + DataLoader, pino, and kind for Kubernetes. No ORM.
+Node.js + TypeScript, Bun for packages and scripts (Bun workspaces; Node runs the apps), Oxlint, Fastify, Kysely on `pg` (ADR 0021), `node-pg-migrate` with plain SQL migrations, Zod, Vitest + Testcontainers, Kafka (KRaft, client choice goes in an ADR), `@grpc/grpc-js`, GraphQL Yoga + DataLoader, pino, and kind for Kubernetes. No ORM.
 
 ## Layout
 

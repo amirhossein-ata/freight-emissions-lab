@@ -62,7 +62,7 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 |---|---|---|
 | Language | Node.js + TypeScript | Focus on backend concepts, not new syntax. Optional stretch: rewrite the worker in Kotlin |
 | HTTP | Fastify | Simple, fast, good TypeScript support, built-in schema validation |
-| Database access | `pg` (node-postgres) with **raw SQL**, plus `node-pg-migrate` | Learning SQL is the point. No ORM hiding the queries |
+| Database access | Kysely (a typed query builder) on `pg` (node-postgres), plus `node-pg-migrate` for plain SQL migrations | Queries that read like SQL and are checked by the compiler. No ORM. Changed from raw SQL on Dec 8 2026 (ADR 0021) |
 | Validation | Zod | Already familiar |
 | Tests | Vitest + Testcontainers (real Postgres and Kafka in tests) | Learn to test against real infrastructure, not mocks |
 | Kafka | Apache Kafka in KRaft mode (Docker). Client: check the current status of Confluent's JavaScript client and KafkaJS, pick one, record it in an ADR | Matches Flexport's stack |

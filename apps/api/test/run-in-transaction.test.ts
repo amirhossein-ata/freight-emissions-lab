@@ -1,13 +1,20 @@
+import { sql, type Kysely } from "kysely"
 import { err, ok, ResultAsync } from "neverthrow"
-import type pg from "pg"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { buildDatabase, watchPoolError, type DatabaseType } from "../src/database/database.ts"
 import { runInTransaction } from "../src/database/run-in-transaction.ts"
 import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
 
 let testDatabase: TestDatabaseType
+let database: Kysely<DatabaseType>
+const allPoolError: Error[] = []
 
 beforeAll(async () => {
   testDatabase = await createTestDatabase()
+  watchPoolError(testDatabase.pool, (error) => {
+    allPoolError.push(error)
+  })
+  database = buildDatabase(testDatabase.pool)
   await testDatabase.pool.query(`CREATE TABLE transaction_probe (value text NOT NULL)`)
 })
 
@@ -24,10 +31,14 @@ async function findAllProbeValue(): Promise<string[]> {
   return result.rows.map((row) => row.value)
 }
 
+function createProbeRow(executor: Kysely<DatabaseType>, value: string): Promise<unknown> {
+  return sql`INSERT INTO transaction_probe VALUES (${value})`.execute(executor)
+}
+
 describe("runInTransaction", () => {
   it("commit when the work returns ok", async () => {
-    const result = await runInTransaction(testDatabase.pool, (client) =>
-      ResultAsync.fromSafePromise(client.query(`INSERT INTO transaction_probe VALUES ('kept')`)).map(() => "done"),
+    const result = await runInTransaction(database, (transaction) =>
+      ResultAsync.fromSafePromise(createProbeRow(transaction, "kept")).map(() => "done"),
     )
 
     expect(result).toEqual(ok("done"))
@@ -35,10 +46,8 @@ describe("runInTransaction", () => {
   })
 
   it("roll back when the work returns an error, even though nothing threw", async () => {
-    const result = await runInTransaction(testDatabase.pool, (client) =>
-      ResultAsync.fromSafePromise(client.query(`INSERT INTO transaction_probe VALUES ('dropped')`)).andThen(() =>
-        err("refused"),
-      ),
+    const result = await runInTransaction(database, (transaction) =>
+      ResultAsync.fromSafePromise(createProbeRow(transaction, "dropped")).andThen(() => err("refused")),
     )
 
     expect(result).toEqual(err("refused"))
@@ -46,9 +55,9 @@ describe("runInTransaction", () => {
   })
 
   it("roll back and rethrow when the work throws", async () => {
-    const work = runInTransaction(testDatabase.pool, (client) =>
+    const work = runInTransaction(database, (transaction) =>
       ResultAsync.fromSafePromise(
-        client.query(`INSERT INTO transaction_probe VALUES ('dropped')`).then(() => {
+        createProbeRow(transaction, "dropped").then(() => {
           throw new Error("boom")
         }),
       ),
@@ -58,33 +67,27 @@ describe("runInTransaction", () => {
     expect(await findAllProbeValue()).toEqual([])
   })
 
-  it("close the connection instead of reusing it when the rollback fails, and rethrow the work's error", async () => {
-    const allReleaseArgument: unknown[] = []
-    const client = {
-      query: async (text: string) => {
-        if (text === "ROLLBACK") {
-          throw new Error("connection lost")
-        } else {
-          return { rows: [] }
-        }
-      },
-      release: (argument?: unknown) => {
-        allReleaseArgument.push(argument)
-      },
-    }
-    const pool = { connect: async () => client } as unknown as pg.Pool
-    const work = runInTransaction(pool, () => ResultAsync.fromSafePromise(Promise.reject(new Error("boom"))))
+  it("rethrow the work's error and drop the connection when the rollback fails too", async () => {
+    const pool = testDatabase.pool
+    const work = runInTransaction(database, (transaction) =>
+      ResultAsync.fromSafePromise(
+        sql`SELECT pg_terminate_backend(pg_backend_pid())`.execute(transaction).then(() => {
+          throw new Error("boom")
+        }),
+      ),
+    )
 
-    await expect(work).rejects.toThrow("boom")
-    expect(allReleaseArgument).toEqual([true])
+    await expect(work).rejects.toThrow(/terminat/)
+    expect(pool.totalCount).toBe(pool.idleCount)
+    expect(allPoolError.map((error) => error.message)).toEqual(["Connection terminated unexpectedly"])
   })
 
   it("give the connection back to the pool on every path", async () => {
     const pool = testDatabase.pool
-    await runInTransaction(pool, () => ResultAsync.fromSafePromise(Promise.resolve(1)))
-    await runInTransaction(pool, () => new ResultAsync(Promise.resolve(err("refused"))))
+    await runInTransaction(database, () => ResultAsync.fromSafePromise(Promise.resolve(1)))
+    await runInTransaction(database, () => new ResultAsync(Promise.resolve(err("refused"))))
     await Promise.resolve(
-      runInTransaction(pool, () => ResultAsync.fromSafePromise(Promise.reject(new Error("boom")))),
+      runInTransaction(database, () => ResultAsync.fromSafePromise(Promise.reject(new Error("boom")))),
     ).catch(() => undefined)
 
     expect(pool.totalCount).toBe(pool.idleCount)
