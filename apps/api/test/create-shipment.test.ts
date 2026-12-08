@@ -1,6 +1,7 @@
 import { errorResponseSchema, shipmentResponseSchema } from "@freight-emissions-lab/shared"
 import type { FastifyInstance } from "fastify"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { buildDatabase } from "../src/database/database.ts"
 import { buildServer } from "../src/server.ts"
 import { buildShipmentRoute } from "../src/shipment/shipment-route.ts"
 import { deleteAllNonReferenceRow } from "./delete-all-non-reference-row.ts"
@@ -12,7 +13,7 @@ let customerId: string
 
 beforeAll(async () => {
   testDatabase = await createTestDatabase()
-  app = await buildServer(false, [buildShipmentRoute(testDatabase.pool)])
+  app = await buildServer(false, [buildShipmentRoute(buildDatabase(testDatabase.pool))])
   const customer = await testDatabase.pool.query<{ id: string }>(
     `INSERT INTO customer (name) VALUES ('Create shipment test customer') RETURNING id`,
   )
