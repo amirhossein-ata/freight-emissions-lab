@@ -47,8 +47,9 @@ export function createShipment(
     validateCustomer(transaction, customerId)
       .andThen(() => findAllLegLocated(transaction, request.all_leg))
       .andThen((allLegLocated) => findAllLegPriced(transaction, allLegLocated, request.shipment_date))
-      .andThen((allLegPriced) => createShipmentWithLeg(transaction, customerId, request, allLegPriced)),
-  ).andThen((shipmentId) => getShipment(database, customerId, shipmentId))
+      .andThen((allLegPriced) => createShipmentWithLeg(transaction, customerId, request, allLegPriced))
+      .andThen((shipmentId) => getShipment(transaction, customerId, shipmentId)),
+  )
 }
 
 function validateCustomer(database: Kysely<DatabaseType>, customerId: string): ResultAsync<void, ShipmentErrorType> {
@@ -181,7 +182,7 @@ async function createLegAndEmissionResult(
   weightKilogram: number,
   allLeg: (LegPricedType & { distanceKilometre: number })[],
 ): Promise<void> {
-  const allLegId = await createAllLegRow(
+  const legIdBySequence = await createAllLegRow(
     database,
     shipmentId,
     allLeg.map((leg) => ({
@@ -195,10 +196,11 @@ async function createLegAndEmissionResult(
   await createAllEmissionResultRow(
     database,
     shipmentId,
-    allLegId,
+    legIdBySequence,
     allLeg.map((leg) => {
       const emission = calculateLegEmission(leg.distanceKilometre, weightKilogram, leg.factor)
       return {
+        legSequence: leg.sequence,
         factorId: leg.factor.id,
         weightKilogram,
         distanceKilometre: leg.distanceKilometre,

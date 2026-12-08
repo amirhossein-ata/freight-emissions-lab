@@ -35,6 +35,7 @@ export type LegInsertType = {
 }
 
 export type EmissionResultInsertType = {
+  legSequence: number
   factorId: string
   weightKilogram: number
   distanceKilometre: number
@@ -80,7 +81,7 @@ export async function findAllEmissionFactorCurrent(
     .where("mode", "in", allMode)
     .where("valid_from", "<=", sql<Date>`${shipmentDate}::date`)
     .orderBy("mode")
-    .orderBy("valid_from")
+    .orderBy("valid_from", "desc")
     .execute()
   return allRow.map((row) => ({
     id: row.id,
@@ -119,7 +120,7 @@ export async function createAllLegRow(
   database: Kysely<DatabaseType>,
   shipmentId: string,
   allLeg: LegInsertType[],
-): Promise<string[]> {
+): Promise<Map<number, string>> {
   const allRow = await database
     .insertInto("leg")
     .values(
@@ -132,23 +133,23 @@ export async function createAllLegRow(
         distance_kilometre: leg.distanceKilometre,
       })),
     )
-    .returning("id")
+    .returning(["id", "sequence"])
     .execute()
-  return allRow.map((row) => row.id)
+  return new Map(allRow.map((row) => [row.sequence, row.id]))
 }
 
 export async function createAllEmissionResultRow(
   database: Kysely<DatabaseType>,
   shipmentId: string,
-  allLegId: string[],
+  legIdBySequence: Map<number, string>,
   allResult: EmissionResultInsertType[],
 ): Promise<void> {
   await database
     .insertInto("emission_result")
     .values(
-      allResult.map((result, index) => ({
+      allResult.map((result) => ({
         shipment_id: shipmentId,
-        leg_id: allLegId[index]!,
+        leg_id: getLegId(legIdBySequence, result.legSequence),
         factor_id: result.factorId,
         weight_kilogram: result.weightKilogram,
         distance_kilometre: result.distanceKilometre,
@@ -157,6 +158,15 @@ export async function createAllEmissionResultRow(
       })),
     )
     .execute()
+}
+
+function getLegId(legIdBySequence: Map<number, string>, sequence: number): string {
+  const legId = legIdBySequence.get(sequence)
+  if (legId === undefined) {
+    throw new Error(`No leg was created with sequence ${sequence}`)
+  } else {
+    return legId
+  }
 }
 
 // Shared by the POST and the GET of one shipment.

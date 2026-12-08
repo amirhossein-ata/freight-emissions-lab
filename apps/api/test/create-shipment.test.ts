@@ -91,6 +91,26 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(Number(legRoad.tank_to_wheel_kilogram_co2e)).toBeCloseTo((Number(legRoad.leg_distance) * 5 * 64) / 1000, 5)
   })
 
+  it("pick the emission factor with the latest valid_from on or before the shipment date", async () => {
+    await testDatabase.pool.query(
+      `INSERT INTO emission_factor (mode, tank_to_wheel_gram_per_tonne_kilometre, well_to_wheel_gram_per_tonne_kilometre, source, valid_from)
+       VALUES ('road', 50, 70, 'Newer road factor for the test', '2026-11-20'),
+              ('road', 10, 20, 'Future road factor for the test', '2026-11-21')`,
+    )
+    try {
+      await sendShipmentRequest(buildRequest())
+      const result = await testDatabase.pool.query<{ source: string }>(
+        `SELECT emission_factor.source FROM emission_result
+         JOIN emission_factor ON emission_factor.id = emission_result.factor_id
+         WHERE emission_factor.mode = 'road'`,
+      )
+      expect(result.rows.map((row) => row.source)).toEqual(["Newer road factor for the test"])
+    } finally {
+      await deleteAllNonReferenceRow(testDatabase.pool)
+      await testDatabase.pool.query(`DELETE FROM emission_factor WHERE source LIKE '% road factor for the test'`)
+    }
+  })
+
   it("return 422 with every unknown location code, and write nothing", async () => {
     const allLeg = [
       { sequence: 1, mode: "sea", origin_code: "CNXXX", destination_code: "NLRTM" },
@@ -137,6 +157,8 @@ describe("POST /customer/:customer_id/shipment", () => {
   it("return 404 for a customer that does not exist, or an id that is not a number", async () => {
     expect((await sendShipmentRequest(buildRequest(), "999999")).statusCode).toBe(404)
     expect((await sendShipmentRequest(buildRequest(), "abc")).statusCode).toBe(404)
+    expect((await sendShipmentRequest(buildRequest(), "9223372036854775808")).statusCode).toBe(404)
+    expect((await sendShipmentRequest(buildRequest(), "99999999999999999999")).statusCode).toBe(404)
   })
 
   it("return 422 with every Zod problem and its path", async () => {

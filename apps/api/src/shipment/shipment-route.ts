@@ -6,8 +6,13 @@ import type { DatabaseType } from "../database/database.js"
 import { sendShipmentError } from "./send-shipment-error.js"
 import { createShipment } from "./create-shipment.js"
 
+const bigintMaximum = 9223372036854775807n
+
 const customerPathSchema = z.object({
-  customer_id: z.string().regex(/^[1-9][0-9]*$/),
+  customer_id: z
+    .string()
+    .regex(/^[1-9][0-9]{0,18}$/, { abort: true })
+    .refine((value) => BigInt(value) <= bigintMaximum),
 })
 
 export function buildShipmentRoute(database: Kysely<DatabaseType>): FastifyPluginAsyncZod {
