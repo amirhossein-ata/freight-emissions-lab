@@ -34,7 +34,7 @@ type LegPricedType = LegLocatedType & {
 }
 
 // numeric(9, 3) keeps three decimals; the emissions are calculated from the same rounded distance that is stored.
-function calculateDistanceStored(origin: LocationRowType, destination: LocationRowType): number {
+function calculateLegDistanceRoundedForStorage(origin: LocationRowType, destination: LocationRowType): number {
   return Math.round(calculateDistance(origin, destination) * 1000) / 1000
 }
 
@@ -44,15 +44,15 @@ export function createShipment(
   request: CreateShipmentRequestType,
 ): ResultAsync<ShipmentResponseType, ShipmentErrorType> {
   return runInTransaction(database, (transaction) =>
-    validateCustomer(transaction, customerId)
-      .andThen(() => determineAllLegLocated(transaction, request.all_leg))
-      .andThen((allLegLocated) => determineAllLegPriced(transaction, allLegLocated, request.shipment_date))
-      .andThen((allLegPriced) => createShipmentWithLeg(transaction, customerId, request, allLegPriced))
-      .andThen((shipmentId) => getShipment(transaction, customerId, shipmentId)),
+    validateCustomerExists(transaction, customerId)
+      .andThen(() => determineAllLegLocationFromCode(transaction, request.all_leg))
+      .andThen((allLegLocated) => determineAllLegEmissionFactorOnShipmentDate(transaction, allLegLocated, request.shipment_date))
+      .andThen((allLegPriced) => createShipmentWithLegAndEmissionResult(transaction, customerId, request, allLegPriced))
+      .andThen((shipmentId) => getShipmentCreated(transaction, customerId, shipmentId)),
   )
 }
 
-function validateCustomer(database: Kysely<DatabaseType>, customerId: string): ResultAsync<void, ShipmentErrorType> {
+function validateCustomerExists(database: Kysely<DatabaseType>, customerId: string): ResultAsync<void, ShipmentErrorType> {
   return new ResultAsync(
     hasCustomer(database, customerId).then((isFound): Result<void, ShipmentErrorType> => {
       if (isFound) {
@@ -64,7 +64,7 @@ function validateCustomer(database: Kysely<DatabaseType>, customerId: string): R
   )
 }
 
-function determineAllLegLocated(database: Kysely<DatabaseType>, allLeg: LegRequestType[]): ResultAsync<LegLocatedType[], ShipmentErrorType> {
+function determineAllLegLocationFromCode(database: Kysely<DatabaseType>, allLeg: LegRequestType[]): ResultAsync<LegLocatedType[], ShipmentErrorType> {
   const allCode = [...new Set(allLeg.flatMap((leg) => [leg.origin_code, leg.destination_code]))]
   return new ResultAsync(
     findAllLocationByCode(database, allCode).then((allLocation) => {
@@ -119,7 +119,7 @@ function validateLegLocation(leg: LegRequestType, index: number, locationByCode:
   }
 }
 
-function determineAllLegPriced(
+function determineAllLegEmissionFactorOnShipmentDate(
   database: Kysely<DatabaseType>,
   allLeg: LegLocatedType[],
   shipmentDate: string,
@@ -153,7 +153,7 @@ function buildAllLegPriced(
   }
 }
 
-function createShipmentWithLeg(
+function createShipmentWithLegAndEmissionResult(
   database: Kysely<DatabaseType>,
   customerId: string,
   request: CreateShipmentRequestType,
@@ -161,7 +161,7 @@ function createShipmentWithLeg(
 ): ResultAsync<string, ShipmentErrorType> {
   const allLeg = allLegPriced.map((leg) => ({
     ...leg,
-    distanceKilometre: calculateDistanceStored(leg.origin, leg.destination),
+    distanceKilometre: calculateLegDistanceRoundedForStorage(leg.origin, leg.destination),
   }))
   return createShipmentRow(database, {
     customerId,
@@ -171,12 +171,12 @@ function createShipmentWithLeg(
     shipmentDate: request.shipment_date,
   }).andThen((shipmentId) =>
     ResultAsync.fromSafePromise(
-      createLegAndEmissionResult(database, shipmentId, request.weight_kilogram, allLeg).then(() => shipmentId),
+      createAllLegRowAndEmissionResultRow(database, shipmentId, request.weight_kilogram, allLeg).then(() => shipmentId),
     ),
   )
 }
 
-async function createLegAndEmissionResult(
+async function createAllLegRowAndEmissionResultRow(
   database: Kysely<DatabaseType>,
   shipmentId: string,
   weightKilogram: number,
@@ -211,7 +211,7 @@ async function createLegAndEmissionResult(
   )
 }
 
-function getShipment(
+function getShipmentCreated(
   database: Kysely<DatabaseType>,
   customerId: string,
   shipmentId: string,
