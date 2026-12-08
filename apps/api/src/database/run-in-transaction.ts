@@ -1,45 +1,47 @@
+import type { ControlledTransaction, Kysely, Transaction } from "kysely"
 import { ResultAsync, type Result } from "neverthrow"
-import type pg from "pg"
+import type { DatabaseType } from "./database.js"
 
-// Commits only when the work returns ok. A failed Result does not throw, so it needs its own ROLLBACK.
+// Commits only when the work returns ok. A failed Result does not throw, so it needs its own rollback.
 export function runInTransaction<Value, Failure>(
-  pool: pg.Pool,
-  work: (client: pg.PoolClient) => ResultAsync<Value, Failure>,
+  database: Kysely<DatabaseType>,
+  work: (transaction: Transaction<DatabaseType>) => ResultAsync<Value, Failure>,
 ): ResultAsync<Value, Failure> {
-  return new ResultAsync(runWorkInTransaction(pool, work))
+  return new ResultAsync(runWorkInTransaction(database, work))
 }
 
 async function runWorkInTransaction<Value, Failure>(
-  pool: pg.Pool,
-  work: (client: pg.PoolClient) => ResultAsync<Value, Failure>,
+  database: Kysely<DatabaseType>,
+  work: (transaction: Transaction<DatabaseType>) => ResultAsync<Value, Failure>,
 ): Promise<Result<Value, Failure>> {
-  const client = await pool.connect()
+  const transaction = await database.startTransaction().execute()
   try {
-    await client.query("BEGIN")
-    const result = await work(client)
-    await client.query(determineTransactionEnd(result))
-    client.release()
+    const result = await work(transaction)
+    await runTransactionEnd(transaction, result)
     return result
   } catch (error) {
-    await runRollbackAndRelease(client)
+    await runRollbackKeepingError(transaction)
     throw error
   }
 }
 
-// A client whose ROLLBACK failed is in an unknown state, so it is closed instead of going back to the pool.
-async function runRollbackAndRelease(client: pg.PoolClient): Promise<void> {
-  try {
-    await client.query("ROLLBACK")
-    client.release()
-  } catch {
-    client.release(true)
+async function runTransactionEnd(
+  transaction: ControlledTransaction<DatabaseType>,
+  result: Result<unknown, unknown>,
+): Promise<void> {
+  if (result.isOk()) {
+    await transaction.commit().execute()
+  } else {
+    await transaction.rollback().execute()
   }
 }
 
-function determineTransactionEnd(result: Result<unknown, unknown>): "COMMIT" | "ROLLBACK" {
-  if (result.isOk()) {
-    return "COMMIT"
-  } else {
-    return "ROLLBACK"
+// Kysely gives the connection back even when the rollback fails, and the pool drops a dead one.
+// The work's error explains what went wrong, so a rollback failure must not replace it.
+async function runRollbackKeepingError(transaction: ControlledTransaction<DatabaseType>): Promise<void> {
+  try {
+    await transaction.rollback().execute()
+  } catch {
+    return
   }
 }

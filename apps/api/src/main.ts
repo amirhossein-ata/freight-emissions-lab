@@ -1,15 +1,20 @@
 import pg from "pg"
+import { buildDatabase, watchPoolError } from "./database/database.js"
 import { buildServer } from "./server.js"
 
 const pool = new pg.Pool({
   connectionString: process.env["DATABASE_URL"],
   max: Number(process.env["DATABASE_POOL_SIZE"] ?? 10),
 })
+const database = buildDatabase(pool)
 const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [])
+watchPoolError(pool, (error) => {
+  app.log.error({ err: error }, "database connection failed")
+})
 
 async function stopServer(): Promise<void> {
   await app.close()
-  await pool.end()
+  await database.destroy()
 }
 
 process.once("SIGTERM", stopServer)

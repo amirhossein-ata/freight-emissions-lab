@@ -62,6 +62,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `start` | Begin a process or service that keeps running until stopped | `startDatabaseContainer` |
 | `stop` | End a process or service that `start` began | `stopDatabaseContainer` |
 | `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
+| `watch` | Subscribe to a stream of events, such as a pool's errors | `watchPoolError` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
 React components (`ShipmentPage`) and React hooks (`useShipment`) follow React's own naming and are exempt.
