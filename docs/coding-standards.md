@@ -175,6 +175,12 @@ Every `type` and `interface` name ends in `Type`, so a reader can tell a type fr
 
 The steps of a domain flow (the functions a flow such as `createShipment` chains) are read more than any other code, so their names are verbose and literal, never clever. Reading the chain alone should tell a newcomer what the flow does. Name what the step decides or writes, and from which input: `validateCustomerExists`, `determineAllLegLocationFromCode`, `determineAllLegEmissionFactorOnShipmentDate`, `createShipmentWithLegAndEmissionResult`, `getShipmentCreated`. A step that can refuse with a named error is a `validate` or a `determine`, not a `find`.
 
+## Imports, added Dec 8 2026
+
+### 13. No relative imports
+
+Import a file in the same package through its path alias, never with `./` or `../`: `@/database/run-in-transaction.js` in `src`, `@test/test-database.ts` for the API's test helpers, `@lint/plugin.ts` for the lint plugin. Another package is imported by its name (`@freight-emissions-lab/shared`). An import then reads the same from every file, and moving the importing file doesn't break it. Enforced by Oxlint's `no-restricted-imports` rule; see [ADR 0022](adr/0022-path-aliases-instead-of-relative-imports.md).
+
 ## Applying these rules
 
 - New code and docs follow these rules from the start.
