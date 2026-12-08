@@ -45,8 +45,8 @@ export function createShipment(
 ): ResultAsync<ShipmentResponseType, ShipmentErrorType> {
   return runInTransaction(database, (transaction) =>
     validateCustomer(transaction, customerId)
-      .andThen(() => findAllLegLocated(transaction, request.all_leg))
-      .andThen((allLegLocated) => findAllLegPriced(transaction, allLegLocated, request.shipment_date))
+      .andThen(() => determineAllLegLocated(transaction, request.all_leg))
+      .andThen((allLegLocated) => determineAllLegPriced(transaction, allLegLocated, request.shipment_date))
       .andThen((allLegPriced) => createShipmentWithLeg(transaction, customerId, request, allLegPriced))
       .andThen((shipmentId) => getShipment(transaction, customerId, shipmentId)),
   )
@@ -64,7 +64,7 @@ function validateCustomer(database: Kysely<DatabaseType>, customerId: string): R
   )
 }
 
-function findAllLegLocated(database: Kysely<DatabaseType>, allLeg: LegRequestType[]): ResultAsync<LegLocatedType[], ShipmentErrorType> {
+function determineAllLegLocated(database: Kysely<DatabaseType>, allLeg: LegRequestType[]): ResultAsync<LegLocatedType[], ShipmentErrorType> {
   const allCode = [...new Set(allLeg.flatMap((leg) => [leg.origin_code, leg.destination_code]))]
   return new ResultAsync(
     findAllLocationByCode(database, allCode).then((allLocation) => {
@@ -119,7 +119,7 @@ function validateLegLocation(leg: LegRequestType, index: number, locationByCode:
   }
 }
 
-function findAllLegPriced(
+function determineAllLegPriced(
   database: Kysely<DatabaseType>,
   allLeg: LegLocatedType[],
   shipmentDate: string,
