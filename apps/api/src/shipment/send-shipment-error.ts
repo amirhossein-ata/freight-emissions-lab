@@ -1,7 +1,7 @@
 import type { ErrorResponseType } from "@freight-emissions-lab/shared"
 import type { FastifyReply, FastifyRequest } from "fastify"
-import { buildProblemCountMessage } from "../error/error-handler.js"
-import type { ShipmentErrorType } from "../error/shipment-error.js"
+import { buildProblemCountMessage } from "@/error/error-handler.js"
+import type { ShipmentErrorType } from "@/error/shipment-error.js"
 
 type ErrorBodyType = Omit<ErrorResponseType, "request_id">
 

@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect } from "kysely"
 import type pg from "pg"
-import type { DB } from "./generated/database.js"
+import type { DB } from "@/database/generated/database.js"
 
 export type DatabaseType = DB
 

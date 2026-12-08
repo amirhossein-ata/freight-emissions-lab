@@ -1,6 +1,6 @@
 import { describe, it } from "vitest"
 import { RuleTester } from "oxlint/plugins-dev"
-import plugin from "./plugin.ts"
+import plugin from "@lint/plugin.ts"
 
 RuleTester.describe = describe
 RuleTester.it = it

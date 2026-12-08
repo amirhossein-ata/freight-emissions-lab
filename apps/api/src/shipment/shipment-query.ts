@@ -7,9 +7,9 @@ import {
 } from "@freight-emissions-lab/shared"
 import { sql, type Kysely } from "kysely"
 import { ResultAsync } from "neverthrow"
-import { convertConstraintError } from "../database/constraint-error.js"
-import type { DatabaseType } from "../database/database.js"
-import type { ShipmentErrorType } from "../error/shipment-error.js"
+import { convertConstraintError } from "@/database/constraint-error.js"
+import type { DatabaseType } from "@/database/database.js"
+import type { ShipmentErrorType } from "@/error/shipment-error.js"
 
 export type LocationRowType = {
   code: string

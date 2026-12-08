@@ -1,9 +1,9 @@
 import { sql, type Kysely } from "kysely"
 import { err, ok, ResultAsync } from "neverthrow"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { buildDatabase, watchPoolError, type DatabaseType } from "../src/database/database.ts"
-import { runInTransaction } from "../src/database/run-in-transaction.ts"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
+import { buildDatabase, watchPoolError, type DatabaseType } from "@/database/database.ts"
+import { runInTransaction } from "@/database/run-in-transaction.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
 
 let testDatabase: TestDatabaseType
 let database: Kysely<DatabaseType>

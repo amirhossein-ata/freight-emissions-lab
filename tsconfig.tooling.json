@@ -6,7 +6,13 @@
     "composite": true,
     "emitDeclarationOnly": true,
     "outDir": "node_modules/.cache/tsc-tooling",
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // The same aliases as apps/api/tsconfig.json, plus the folders only tooling sees.
+    "paths": {
+      "@/*": ["./apps/api/src/*"],
+      "@test/*": ["./apps/api/test/*"],
+      "@lint/*": ["./lint/*"]
+    }
   },
   "references": [{ "path": "./packages/shared" }],
   "include": ["lint", "vitest.config.ts", "apps/api/vitest.config.ts", "apps/api/test", "apps/api/src"]

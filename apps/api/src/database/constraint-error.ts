@@ -1,5 +1,5 @@
 import { DatabaseError } from "pg"
-import type { ShipmentErrorType } from "../error/shipment-error.js"
+import type { ShipmentErrorType } from "@/error/shipment-error.js"
 
 export type ConstraintContextType = {
   customerId: string

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { directionSchema, transportModeSchema } from "../value-list.js"
+import { directionSchema, transportModeSchema } from "@/value-list.js"
 
 // The largest values the numeric columns hold: shipment.weight_kilogram is numeric(12, 3).
 const weightKilogramMaximum = 999_999_999.999

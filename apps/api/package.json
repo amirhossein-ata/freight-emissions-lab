@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --build",
+    "build": "tsc --build && tsc-alias --project tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "migrate": "node-pg-migrate --migrations-dir migration --migration-file-language sql --migrations-table applied_migration"
   },

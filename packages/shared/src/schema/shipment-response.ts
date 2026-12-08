@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { directionSchema, transportModeSchema } from "../value-list.js"
+import { directionSchema, transportModeSchema } from "@/value-list.js"
 
 const locationResponseSchema = z.object({
   id: z.string(),

@@ -1,0 +1,16 @@
+{
+  // The shared package's tests (and the source they import) are type-checked but never compiled.
+  // Vitest reads the aliases here because this is the nearest tsconfig.json to each test file.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "..",
+    "emitDeclarationOnly": true,
+    "outDir": "../node_modules/.cache/tsc-test",
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["../src/*"]
+    }
+  },
+  "include": [".", "../src"]
+}

@@ -1,5 +1,5 @@
-import { numericDatabaseSchema } from "./numeric-database-schema.js"
-import { validateQuantity } from "./validate-quantity.js"
+import { numericDatabaseSchema } from "@/unit/numeric-database-schema.js"
+import { validateQuantity } from "@/unit/validate-quantity.js"
 
 export class Weight {
   private constructor(private readonly kilogram: number) {}

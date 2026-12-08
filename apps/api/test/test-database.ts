@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto"
 import pg from "pg"
 import { inject } from "vitest"
-import type { DatabaseConnectionType } from "./database-connection.ts"
-import { templateDatabaseName } from "./template-database.ts"
+import type { DatabaseConnectionType } from "@test/database-connection.ts"
+import { templateDatabaseName } from "@test/template-database.ts"
 
 export type TestDatabaseType = {
   name: string

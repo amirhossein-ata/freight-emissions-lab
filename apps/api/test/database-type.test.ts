@@ -2,7 +2,7 @@ import { execFile } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
 
 const runFile = promisify(execFile)
 const apiDirectory = fileURLToPath(new URL("..", import.meta.url))

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
 
 let testDatabase: TestDatabaseType
 let rotterdamId: string

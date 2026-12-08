@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calculateDistance } from "../src/distance.ts"
+import { calculateDistance } from "@/distance.ts"
 
 const rotterdam = { latitude: 51.9225, longitude: 4.47917 }
 const hamburg = { latitude: 53.5511, longitude: 9.9937 }

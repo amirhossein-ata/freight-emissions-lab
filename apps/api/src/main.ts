@@ -1,7 +1,7 @@
 import pg from "pg"
-import { buildDatabase, watchPoolError } from "./database/database.js"
-import { buildServer } from "./server.js"
-import { buildShipmentRoute } from "./shipment/shipment-route.js"
+import { buildDatabase, watchPoolError } from "@/database/database.js"
+import { buildServer } from "@/server.js"
+import { buildShipmentRoute } from "@/shipment/shipment-route.js"
 
 const pool = new pg.Pool({
   connectionString: process.env["DATABASE_URL"],

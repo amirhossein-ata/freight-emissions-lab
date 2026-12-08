@@ -1,11 +1,11 @@
 import { errorResponseSchema, shipmentResponseSchema } from "@freight-emissions-lab/shared"
 import type { FastifyInstance } from "fastify"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { buildDatabase } from "../src/database/database.ts"
-import { buildServer } from "../src/server.ts"
-import { buildShipmentRoute } from "../src/shipment/shipment-route.ts"
-import { deleteAllNonReferenceRow } from "./delete-all-non-reference-row.ts"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "./test-database.ts"
+import { buildDatabase } from "@/database/database.ts"
+import { buildServer } from "@/server.ts"
+import { buildShipmentRoute } from "@/shipment/shipment-route.ts"
+import { deleteAllNonReferenceRow } from "@test/delete-all-non-reference-row.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
 
 let testDatabase: TestDatabaseType
 let app: FastifyInstance

@@ -2,9 +2,9 @@ import { createShipmentRequestSchema, errorResponseSchema, shipmentResponseSchem
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod"
 import type { Kysely } from "kysely"
 import { z } from "zod"
-import type { DatabaseType } from "../database/database.js"
-import { sendShipmentError } from "./send-shipment-error.js"
-import { createShipment } from "./create-shipment.js"
+import type { DatabaseType } from "@/database/database.js"
+import { sendShipmentError } from "@/shipment/send-shipment-error.js"
+import { createShipment } from "@/shipment/create-shipment.js"
 
 const bigintMaximum = 9223372036854775807n
 

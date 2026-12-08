@@ -9,7 +9,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --build"
+    "build": "tsc --build && tsc-alias --project tsconfig.json"
   },
   "dependencies": {
     "zod": "^4.6.7"
