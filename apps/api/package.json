@@ -13,6 +13,7 @@
     "@fastify/type-provider-zod": "^1.0.4",
     "@freight-emissions-lab/shared": "workspace:*",
     "fastify": "^5.12.8",
+    "kysely": "^0.29.9",
     "neverthrow": "^8.2.0",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",
     "@types/pg": "^8.23.1",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "kysely-codegen": "^0.20.0"
   }
 }

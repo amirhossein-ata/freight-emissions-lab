@@ -17,6 +17,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "migrate": "bun run --cwd apps/api migrate",
+    "database:type": "DATABASE_TYPE_WRITE=1 vitest run apps/api/test/database-type.test.ts",
     "database:up": "docker compose --file infra/docker-compose.yml up --detach --wait",
     "database:seed": "cat apps/api/seed/development-customer.sql | docker compose --file infra/docker-compose.yml exec --no-TTY postgres psql --username freight --dbname freight_emissions --set ON_ERROR_STOP=1 --quiet",
     "database:down": "docker compose --file infra/docker-compose.yml down"

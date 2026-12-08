@@ -13,5 +13,5 @@
     "freight/no-negation": "error",
     "freight/type-name-suffix": "error"
   },
-  "ignorePatterns": ["**/node_modules", "**/dist", "**/coverage"]
+  "ignorePatterns": ["**/node_modules", "**/dist", "**/coverage", "apps/api/src/database/generated"]
 }
