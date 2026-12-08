@@ -169,6 +169,12 @@ Checked in review; a linter can't tell a modifier from a noun.
 
 Every `type` and `interface` name ends in `Type`, so a reader can tell a type from a value at a glance: `ShipmentResponseType`, `CoordinateType`, `ReferenceDuplicateErrorType`. Classes keep plain names (`Weight`), because a class is also a value. An interface inside `declare module` extends a library's own type and keeps the library's name. Enforced by the custom rule `freight/type-name-suffix`.
 
+## Domain steps, added Dec 8 2026
+
+### 12. A domain step's name says what it decides or writes, and from what
+
+The steps of a domain flow (the functions a flow such as `createShipment` chains) are read more than any other code, so their names are verbose and literal, never clever. Reading the chain alone should tell a newcomer what the flow does. Name what the step decides or writes, and from which input: `validateCustomerExists`, `determineAllLegLocationFromCode`, `determineAllLegEmissionFactorOnShipmentDate`, `createShipmentWithLegAndEmissionResult`, `getShipmentCreated`. A step that can refuse with a named error is a `validate` or a `determine`, not a `find`.
+
 ## Applying these rules
 
 - New code and docs follow these rules from the start.
