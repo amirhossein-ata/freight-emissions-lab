@@ -1,0 +1,27 @@
+import type { FieldErrorType } from "@freight-emissions-lab/shared"
+
+export type CustomerNotFoundErrorType = {
+  type: "customer_not_found"
+  customerId: string
+}
+
+export type ReferenceDuplicateErrorType = {
+  type: "reference_duplicate"
+  reference: string
+}
+
+export type LocationInvalidErrorType = {
+  type: "location_invalid"
+  allFieldError: FieldErrorType[]
+}
+
+export type EmissionFactorMissingErrorType = {
+  type: "emission_factor_missing"
+  allFieldError: FieldErrorType[]
+}
+
+export type ShipmentErrorType =
+  | CustomerNotFoundErrorType
+  | ReferenceDuplicateErrorType
+  | LocationInvalidErrorType
+  | EmissionFactorMissingErrorType

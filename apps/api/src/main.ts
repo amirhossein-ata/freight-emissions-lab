@@ -1,13 +1,14 @@
 import pg from "pg"
 import { buildDatabase, watchPoolError } from "./database/database.js"
 import { buildServer } from "./server.js"
+import { buildShipmentRoute } from "./shipment/shipment-route.js"
 
 const pool = new pg.Pool({
   connectionString: process.env["DATABASE_URL"],
   max: Number(process.env["DATABASE_POOL_SIZE"] ?? 10),
 })
 const database = buildDatabase(pool)
-const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [])
+const app = await buildServer({ level: process.env["LOG_LEVEL"] ?? "info" }, [buildShipmentRoute(database)])
 watchPoolError(pool, (error) => {
   app.log.error({ err: error }, "database connection failed")
 })
