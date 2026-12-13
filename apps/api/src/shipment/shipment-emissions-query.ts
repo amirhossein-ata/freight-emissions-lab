@@ -26,40 +26,52 @@ export async function findShipmentEmissionsOrNull(
   shipmentId: string,
 ): Promise<EmissionsResponseType | null> {
   const allRow: ShipmentEmissionsRowType[] = await database
-    .selectFrom("shipment")
-    .leftJoinLateral(
-      (expression) =>
-        expression
-          .selectFrom("emission_result")
-          .distinctOn("emission_result.leg_id")
-          .select([
-            "emission_result.leg_id",
-            "emission_result.tank_to_wheel_kilogram_co2e",
-            "emission_result.well_to_wheel_kilogram_co2e",
-            "emission_result.calculated_at",
-          ])
-          .whereRef("emission_result.shipment_id", "=", "shipment.id")
-          .orderBy("emission_result.leg_id")
-          .orderBy("emission_result.version", "desc")
-          .as("result_current"),
-      (join) => join.onTrue(),
+    .with("shipment_of_customer", (queryCreator) =>
+      queryCreator
+        .selectFrom("shipment")
+        .select("shipment.id")
+        .where("shipment.id", "=", shipmentId)
+        .where("shipment.customer_id", "=", customerId),
     )
+    .with("result_current", (queryCreator) =>
+      queryCreator
+        .selectFrom("emission_result")
+        .innerJoin("shipment_of_customer", "shipment_of_customer.id", "emission_result.shipment_id")
+        .distinctOn("emission_result.leg_id")
+        .select([
+          "emission_result.leg_id",
+          "emission_result.tank_to_wheel_kilogram_co2e",
+          "emission_result.well_to_wheel_kilogram_co2e",
+          "emission_result.calculated_at",
+        ])
+        .orderBy("emission_result.leg_id")
+        .orderBy("emission_result.version", "desc"),
+    )
+    .with("result_total", (queryCreator) =>
+      queryCreator
+        .selectFrom("result_current")
+        .select((expression) => [
+          expression.fn
+            .coalesce(expression.fn.sum<string>("result_current.tank_to_wheel_kilogram_co2e"), sql<string>`0`)
+            .as("total_tank_to_wheel_kilogram_co2e"),
+          expression.fn
+            .coalesce(expression.fn.sum<string>("result_current.well_to_wheel_kilogram_co2e"), sql<string>`0`)
+            .as("total_well_to_wheel_kilogram_co2e"),
+        ]),
+    )
+    .selectFrom("shipment_of_customer")
+    .crossJoin("result_total")
+    .leftJoin("result_current", (join) => join.onTrue())
     .leftJoin("leg", "leg.id", "result_current.leg_id")
-    .select((expression) => [
+    .select([
       "result_current.leg_id",
       "leg.sequence as leg_sequence",
       "result_current.tank_to_wheel_kilogram_co2e",
       "result_current.well_to_wheel_kilogram_co2e",
       "result_current.calculated_at",
-      expression.fn
-        .coalesce(expression.fn.sum<string>("result_current.tank_to_wheel_kilogram_co2e").over(), sql<string>`0`)
-        .as("total_tank_to_wheel_kilogram_co2e"),
-      expression.fn
-        .coalesce(expression.fn.sum<string>("result_current.well_to_wheel_kilogram_co2e").over(), sql<string>`0`)
-        .as("total_well_to_wheel_kilogram_co2e"),
+      "result_total.total_tank_to_wheel_kilogram_co2e",
+      "result_total.total_well_to_wheel_kilogram_co2e",
     ])
-    .where("shipment.id", "=", shipmentId)
-    .where("shipment.customer_id", "=", customerId)
     .orderBy("leg.sequence")
     .execute()
   if (allRow.length === 0) {
