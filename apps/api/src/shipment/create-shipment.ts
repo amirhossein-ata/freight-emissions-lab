@@ -24,6 +24,8 @@ import {
   type LocationRowType,
 } from "@/shipment/shipment-query.js"
 
+const emissionResultVersionFirst = 1
+
 type LegLocatedType = LegRequestType & {
   origin: LocationRowType
   destination: LocationRowType
@@ -201,6 +203,7 @@ async function createAllLegRowAndEmissionResultRow(
       const emission = calculateLegEmission(leg.distanceKilometre, weightKilogram, leg.factor)
       return {
         legSequence: leg.sequence,
+        version: emissionResultVersionFirst,
         factorId: leg.factor.id,
         weightKilogram,
         distanceKilometre: leg.distanceKilometre,
