@@ -36,6 +36,7 @@ export type LegInsertType = {
 
 export type EmissionResultInsertType = {
   legSequence: number
+  version: number
   factorId: string
   weightKilogram: number
   distanceKilometre: number
@@ -150,6 +151,7 @@ export async function createAllEmissionResultRow(
       allResult.map((result) => ({
         shipment_id: shipmentId,
         leg_id: getLegId(legIdBySequence, result.legSequence),
+        version: result.version,
         factor_id: result.factorId,
         weight_kilogram: result.weightKilogram,
         distance_kilometre: result.distanceKilometre,

@@ -78,7 +78,7 @@ You are a tutor and pair programmer, not a code generator. Follow these rules:
 - `shipment`: id (uuid), reference, customer_id, direction (`inbound` | `outbound`), weight_kilogram, status, created_at, updated_at
 - `leg`: id, shipment_id (foreign key), sequence, mode (`sea` | `air` | `rail` | `road`), origin_code, destination_code, distance_kilometre
 - `emission_factor`: id, mode, tank_to_wheel_gram_per_tonne_kilometre, well_to_wheel_gram_per_tonne_kilometre, source, valid_from
-- `emission_result`: id, shipment_id, leg_id, tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
+- `emission_result`: id, shipment_id, leg_id, version, tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, factor_id, data_quality (`default` | `primary`), calculated_at
 - `outbox` (slice 1, second half): id, aggregate_id, event_type, payload (jsonb), created_at, published_at
 - `processed_event` (slice 1, second half): event_id (primary key), processed_at, for idempotent consumers
 

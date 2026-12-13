@@ -91,6 +91,17 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(Number(legRoad.tank_to_wheel_kilogram_co2e)).toBeCloseTo((Number(legRoad.leg_distance) * 5 * 64) / 1000, 5)
   })
 
+  it("store every first result as version 1", async () => {
+    const response = await sendShipmentRequest(buildRequest())
+    const shipment = shipmentResponseSchema.parse(response.json())
+
+    const result = await testDatabase.pool.query<{ version: number }>(
+      `SELECT version FROM emission_result WHERE shipment_id = $1`,
+      [shipment.id],
+    )
+    expect(result.rows.map((row) => row.version)).toEqual([1, 1])
+  })
+
   it("pick the emission factor with the latest valid_from on or before the shipment date", async () => {
     await testDatabase.pool.query(
       `INSERT INTO emission_factor (mode, tank_to_wheel_gram_per_tonne_kilometre, well_to_wheel_gram_per_tonne_kilometre, source, valid_from)

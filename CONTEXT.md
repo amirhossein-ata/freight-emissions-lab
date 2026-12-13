@@ -61,7 +61,7 @@ One row of the emission factor table for a mode, valid from a date until the nex
 _Avoid_: Factor revision, factor snapshot
 
 **Result**:
-The emissions calculated for a leg, tied to the exact factor version that produced it. A recalculation adds a new result and never replaces an old one; the newest is the current answer.
+The emissions calculated for a leg, tied to the exact factor version that produced it. A recalculation adds a new result with the next version number for its leg and never replaces an old one; the result with the highest version is the leg's current result.
 _Avoid_: Emission record, output, calculation
 
 **Data quality**:

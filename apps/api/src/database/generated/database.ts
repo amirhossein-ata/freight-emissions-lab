@@ -37,6 +37,7 @@ export interface EmissionResult {
   leg_id: string;
   shipment_id: string;
   tank_to_wheel_kilogram_co2e: Numeric;
+  version: number;
   weight_kilogram: Numeric;
   well_to_wheel_kilogram_co2e: Numeric;
 }

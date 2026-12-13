@@ -22,6 +22,7 @@ type LegRowType = {
 type EmissionResultRowType = {
   shipment_id: string
   leg_id: string
+  version: number
   factor_id: string
   weight_kilogram: string
   distance_kilometre: string
@@ -121,6 +122,7 @@ async function createEmissionResult(
   const row: EmissionResultRowType = {
     shipment_id: shipmentId,
     leg_id: legId,
+    version: 1,
     factor_id: seaFactorId,
     weight_kilogram: "1250.500",
     distance_kilometre: "411.3",
@@ -130,13 +132,14 @@ async function createEmissionResult(
   }
   const result = await testDatabase.pool.query<{ id: string }>(
     `INSERT INTO emission_result (
-       shipment_id, leg_id, factor_id, weight_kilogram, distance_kilometre,
+       shipment_id, leg_id, version, factor_id, weight_kilogram, distance_kilometre,
        tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING id`,
     [
       row.shipment_id,
       row.leg_id,
+      row.version,
       row.factor_id,
       row.weight_kilogram,
       row.distance_kilometre,
@@ -177,12 +180,12 @@ describe("a valid shipment", () => {
     expect(firstId < secondId).toBe(true)
   })
 
-  it("keeps a second result for the same leg, so a recalculation never overwrites", async () => {
+  it("keeps a second result for the same leg as the next version, so a recalculation never overwrites", async () => {
     const shipmentId = await createShipment()
     const legId = await createLeg(shipmentId)
     await createEmissionResult(shipmentId, legId)
 
-    await expect(createEmissionResult(shipmentId, legId)).resolves.toBeTypeOf("string")
+    await expect(createEmissionResult(shipmentId, legId, { version: 2 })).resolves.toBeTypeOf("string")
   })
 })
 
@@ -357,6 +360,33 @@ describe("leg constraints", () => {
 })
 
 describe("emission result constraints", () => {
+  it("reject a second result with the same version for one leg, so two racing recalculations cannot both win", async () => {
+    const shipmentId = await createShipment()
+    const legId = await createLeg(shipmentId)
+    await createEmissionResult(shipmentId, legId)
+
+    await expect(createEmissionResult(shipmentId, legId)).rejects.toMatchObject({
+      constraint: "emission_result_leg_id_version_unique",
+    })
+  })
+
+  it("allow the same version on different legs", async () => {
+    const shipmentId = await createShipment()
+    const firstLegId = await createLeg(shipmentId)
+    const secondLegId = await createLeg(shipmentId, { sequence: 2 })
+    await createEmissionResult(shipmentId, firstLegId)
+
+    await expect(createEmissionResult(shipmentId, secondLegId)).resolves.toBeTypeOf("string")
+  })
+
+  it("reject a version below one", async () => {
+    const shipmentId = await createShipment()
+    const legId = await createLeg(shipmentId)
+    await expect(createEmissionResult(shipmentId, legId, { version: 0 })).rejects.toMatchObject({
+      constraint: "emission_result_version_check",
+    })
+  })
+
   it("reject a leg that belongs to a different shipment", async () => {
     const shipmentId = await createShipment({ reference: "PO-1" })
     const otherShipmentId = await createShipment({ reference: "PO-2" })
