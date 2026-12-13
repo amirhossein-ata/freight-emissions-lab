@@ -1,0 +1,92 @@
+import { numericDatabaseSchema, type EmissionsResponseType } from "@freight-emissions-lab/shared"
+import { sql, type Kysely } from "kysely"
+import type { DatabaseType } from "@/database/database.js"
+
+type ShipmentEmissionsRowType = {
+  leg_id: string | null
+  leg_sequence: number | null
+  tank_to_wheel_kilogram_co2e: string | null
+  well_to_wheel_kilogram_co2e: string | null
+  calculated_at: Date | null
+  total_tank_to_wheel_kilogram_co2e: string
+  total_well_to_wheel_kilogram_co2e: string
+}
+
+type LegResultRowType = {
+  leg_id: string
+  leg_sequence: number
+  tank_to_wheel_kilogram_co2e: string
+  well_to_wheel_kilogram_co2e: string
+  calculated_at: Date
+}
+
+export async function findShipmentEmissionsOrNull(
+  database: Kysely<DatabaseType>,
+  customerId: string,
+  shipmentId: string,
+): Promise<EmissionsResponseType | null> {
+  const allRow: ShipmentEmissionsRowType[] = await database
+    .selectFrom("shipment")
+    .leftJoinLateral(
+      (expression) =>
+        expression
+          .selectFrom("emission_result")
+          .distinctOn("emission_result.leg_id")
+          .select([
+            "emission_result.leg_id",
+            "emission_result.tank_to_wheel_kilogram_co2e",
+            "emission_result.well_to_wheel_kilogram_co2e",
+            "emission_result.calculated_at",
+          ])
+          .whereRef("emission_result.shipment_id", "=", "shipment.id")
+          .orderBy("emission_result.leg_id")
+          .orderBy("emission_result.version", "desc")
+          .as("result_current"),
+      (join) => join.onTrue(),
+    )
+    .leftJoin("leg", "leg.id", "result_current.leg_id")
+    .select((expression) => [
+      "result_current.leg_id",
+      "leg.sequence as leg_sequence",
+      "result_current.tank_to_wheel_kilogram_co2e",
+      "result_current.well_to_wheel_kilogram_co2e",
+      "result_current.calculated_at",
+      expression.fn
+        .coalesce(expression.fn.sum<string>("result_current.tank_to_wheel_kilogram_co2e").over(), sql<string>`0`)
+        .as("total_tank_to_wheel_kilogram_co2e"),
+      expression.fn
+        .coalesce(expression.fn.sum<string>("result_current.well_to_wheel_kilogram_co2e").over(), sql<string>`0`)
+        .as("total_well_to_wheel_kilogram_co2e"),
+    ])
+    .where("shipment.id", "=", shipmentId)
+    .where("shipment.customer_id", "=", customerId)
+    .orderBy("leg.sequence")
+    .execute()
+  if (allRow.length === 0) {
+    return null
+  } else {
+    return buildEmissionsResponse(allRow)
+  }
+}
+
+function buildEmissionsResponse(allRow: ShipmentEmissionsRowType[]): EmissionsResponseType {
+  const rowFirst = allRow[0]!
+  return {
+    status: "calculated",
+    total: {
+      tank_to_wheel_kilogram_co2e: numericDatabaseSchema.parse(rowFirst.total_tank_to_wheel_kilogram_co2e),
+      well_to_wheel_kilogram_co2e: numericDatabaseSchema.parse(rowFirst.total_well_to_wheel_kilogram_co2e),
+    },
+    all_result: allRow.filter(isLegResultRow).map((row) => ({
+      leg_id: row.leg_id,
+      leg_sequence: row.leg_sequence,
+      tank_to_wheel_kilogram_co2e: numericDatabaseSchema.parse(row.tank_to_wheel_kilogram_co2e),
+      well_to_wheel_kilogram_co2e: numericDatabaseSchema.parse(row.well_to_wheel_kilogram_co2e),
+      calculated_at: row.calculated_at.toISOString(),
+    })),
+  }
+}
+
+function isLegResultRow(row: ShipmentEmissionsRowType): row is ShipmentEmissionsRowType & LegResultRowType {
+  return typeof row.leg_id === "string"
+}

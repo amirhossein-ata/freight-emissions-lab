@@ -20,8 +20,14 @@ export type EmissionFactorMissingErrorType = {
   allFieldError: FieldErrorType[]
 }
 
+export type ShipmentNotFoundErrorType = {
+  type: "shipment_not_found"
+  shipmentId: string
+}
+
 export type ShipmentErrorType =
   | CustomerNotFoundErrorType
+  | ShipmentNotFoundErrorType
   | ReferenceDuplicateErrorType
   | LocationInvalidErrorType
   | EmissionFactorMissingErrorType

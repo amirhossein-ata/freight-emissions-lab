@@ -14,6 +14,8 @@ export function sendShipmentError(request: FastifyRequest, reply: FastifyReply, 
 function buildShipmentErrorResponse(error: ShipmentErrorType): { status: number; body: ErrorBodyType } {
   if (error.type === "customer_not_found") {
     return { status: 404, body: { code: "customer_not_found", message: "No customer with this id" } }
+  } else if (error.type === "shipment_not_found") {
+    return { status: 404, body: { code: "shipment_not_found", message: "No shipment with this id for this customer" } }
   } else if (error.type === "reference_duplicate") {
     return {
       status: 409,
