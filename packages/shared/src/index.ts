@@ -1,6 +1,11 @@
 export { calculateDistance } from "@/distance.js"
 export { calculateLegEmission } from "@/emission.js"
 export {
+  emissionsWorkerConsumerGroup,
+  shipmentEventDeadLetterTopic,
+  shipmentEventTopic,
+} from "@/kafka-name.js"
+export {
   createShipmentRequestSchema,
   type CreateShipmentRequestType,
   type LegRequestType,
