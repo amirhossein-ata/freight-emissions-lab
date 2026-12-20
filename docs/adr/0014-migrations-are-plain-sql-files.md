@@ -15,7 +15,7 @@
 
 ## Decision
 
-Migrations are plain `.sql` files in `apps/api/migration/`, run with `bun run migrate up` and `bun run migrate down`. node-pg-migrate records applied migrations in the `applied_migration` table and reads `DATABASE_URL` from `apps/api/.env` through `dotenv`.
+Migrations are plain `.sql` files in `packages/database/migration/`, run with `bun run migrate up` and `bun run migrate down`. node-pg-migrate records applied migrations in the `applied_migration` table and reads `DATABASE_URL` from `packages/database/.env` through `dotenv`.
 
 ## Consequences
 

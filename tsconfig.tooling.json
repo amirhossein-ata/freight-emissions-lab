@@ -10,10 +10,18 @@
     // The same aliases as apps/api/tsconfig.json, plus the folders only tooling sees.
     "paths": {
       "@/*": ["./apps/api/src/*"],
-      "@test/*": ["./apps/api/test/*"],
       "@lint/*": ["./lint/*"]
     }
   },
-  "references": [{ "path": "./packages/shared" }],
-  "include": ["lint", "vitest.config.ts", "apps/api/vitest.config.ts", "apps/api/test", "apps/api/src"]
+  "references": [{ "path": "./packages/shared" }, { "path": "./packages/database" }],
+  "include": [
+    "lint",
+    "vitest.config.ts",
+    "apps/api/vitest.config.ts",
+    "apps/api/test",
+    "apps/api/src",
+    "packages/database/vitest.config.ts",
+    "packages/database/test",
+    "packages/database/test-support"
+  ]
 }

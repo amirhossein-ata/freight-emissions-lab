@@ -20,13 +20,26 @@
         "@fastify/swagger": "^9.9.5",
         "@fastify/swagger-ui": "^6.1.5",
         "@fastify/type-provider-zod": "^1.0.4",
+        "@freight-emissions-lab/database": "workspace:*",
         "@freight-emissions-lab/shared": "workspace:*",
         "fastify": "^5.12.8",
         "kysely": "^0.29.9",
         "neverthrow": "^8.2.0",
-        "node-pg-migrate": "^9.0.0",
         "pg": "^8.23.1",
         "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/pg": "^8.23.1",
+        "dotenv": "^18.0.10",
+      },
+    },
+    "packages/database": {
+      "name": "@freight-emissions-lab/database",
+      "dependencies": {
+        "@freight-emissions-lab/shared": "workspace:*",
+        "kysely": "^0.29.9",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
       },
       "devDependencies": {
         "@testcontainers/postgresql": "^12.2.2",
@@ -76,6 +89,8 @@
     "@fastify/type-provider-zod": ["@fastify/type-provider-zod@1.0.4", "", { "dependencies": { "@fastify/error": "^4.2.0" }, "peerDependencies": { "@fastify/swagger": ">=9.5.1", "fastify": "^5.5.0", "openapi-types": "^12.1.3", "zod": ">=4.2.0" } }, "sha512-SYLcTI+vcLqFTfXxFo/FRiJC6VbI2LFn+dZizHQX8WrRfPnCzm2XCLC/TC69RRIrm7u9Bz8AvH4vS68P79N5MA=="],
 
     "@freight-emissions-lab/api": ["@freight-emissions-lab/api@workspace:apps/api"],
+
+    "@freight-emissions-lab/database": ["@freight-emissions-lab/database@workspace:packages/database"],
 
     "@freight-emissions-lab/shared": ["@freight-emissions-lab/shared@workspace:packages/shared"],
 

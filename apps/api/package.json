@@ -4,25 +4,22 @@
   "type": "module",
   "scripts": {
     "build": "tsc --build && tsc-alias --project tsconfig.json",
-    "start": "node --env-file-if-exists=.env dist/main.js",
-    "migrate": "node-pg-migrate --migrations-dir migration --migration-file-language sql --migrations-table applied_migration"
+    "start": "node --env-file-if-exists=.env dist/main.js"
   },
   "dependencies": {
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "@fastify/type-provider-zod": "^1.0.4",
+    "@freight-emissions-lab/database": "workspace:*",
     "@freight-emissions-lab/shared": "workspace:*",
     "fastify": "^5.12.8",
     "kysely": "^0.29.9",
     "neverthrow": "^8.2.0",
-    "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
     "@types/pg": "^8.23.1",
-    "dotenv": "^18.0.10",
-    "kysely-codegen": "^0.20.0"
+    "dotenv": "^18.0.10"
   }
 }

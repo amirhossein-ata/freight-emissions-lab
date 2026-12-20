@@ -1,7 +1,7 @@
 import type { EmissionsResponseType, ShipmentResponseType } from "@freight-emissions-lab/shared"
 import type { Kysely } from "kysely"
 import { errAsync, okAsync, ResultAsync } from "neverthrow"
-import type { DatabaseType } from "@/database/database.js"
+import type { DatabaseType } from "@freight-emissions-lab/database"
 import type { ShipmentErrorType } from "@/error/shipment-error.js"
 import { findShipmentEmissionsOrNull } from "@/shipment/shipment-emissions-query.js"
 import { findShipmentOrNull } from "@/shipment/shipment-query.js"

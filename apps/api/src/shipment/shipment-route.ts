@@ -7,7 +7,7 @@ import {
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod"
 import type { Kysely } from "kysely"
 import { z } from "zod"
-import type { DatabaseType } from "@/database/database.js"
+import type { DatabaseType } from "@freight-emissions-lab/database"
 import { sendShipmentError } from "@/shipment/send-shipment-error.js"
 import { createShipment } from "@/shipment/create-shipment.js"
 import { getShipment, getShipmentEmissions } from "@/shipment/get-shipment.js"

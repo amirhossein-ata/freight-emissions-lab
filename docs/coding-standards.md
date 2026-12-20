@@ -180,7 +180,7 @@ The steps of a domain flow (the functions a flow such as `createShipment` chains
 
 ### 13. No relative imports
 
-Import a file in the same package through its path alias, never with `./` or `../`: `@/database/run-in-transaction.js` in `src`, `@test/test-database.ts` for the API's test helpers, `@lint/plugin.ts` for the lint plugin. Another package is imported by its name (`@freight-emissions-lab/shared`). An import then reads the same from every file, and moving the importing file doesn't break it. Enforced by Oxlint's `no-restricted-imports` rule; see [ADR 0022](adr/0022-path-aliases-instead-of-relative-imports.md).
+Import a file in the same package through its path alias, never with `./` or `../`: `@/database/run-in-transaction.js` in `src`, `@lint/plugin.ts` for the lint plugin. Another package is imported by its name (`@freight-emissions-lab/shared`, `@freight-emissions-lab/database/test-support/test-database`). An import then reads the same from every file, and moving the importing file doesn't break it. Enforced by Oxlint's `no-restricted-imports` rule; see [ADR 0022](adr/0022-path-aliases-instead-of-relative-imports.md).
 
 ## Value lists, added Dec 20 2026
 

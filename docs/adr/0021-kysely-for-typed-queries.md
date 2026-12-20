@@ -17,7 +17,7 @@ The migrations are plain SQL files (ADR 0014), the API maps constraint names to 
 
 ## Decision
 
-Use Kysely on top of the existing `pg` pool. `kysely-codegen` writes the table types to `apps/api/src/database/generated/database.ts`; `bun run database:type` regenerates it, and a test fails when the file no longer matches the migrated database. Column names stay snake_case in queries, like the SQL. Fixed value lists (`mode`, `direction`) are typed with the shared Zod types. Migrations stay plain SQL with `node-pg-migrate`.
+Use Kysely on top of the existing `pg` pool. `kysely-codegen` writes the table types to `packages/database/src/generated/database.ts`; `bun run database:type` regenerates it, and a test fails when the file no longer matches the migrated database. Column names stay snake_case in queries, like the SQL. Fixed value lists (`mode`, `direction`) are typed with the shared Zod types. Migrations stay plain SQL with `node-pg-migrate`.
 
 ## Consequences
 

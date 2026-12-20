@@ -2,10 +2,10 @@ import { execFile } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@freight-emissions-lab/database/test-support/test-database"
 
 const runFile = promisify(execFile)
-const apiDirectory = fileURLToPath(new URL("..", import.meta.url))
+const databaseDirectory = fileURLToPath(new URL("..", import.meta.url))
 
 let testDatabase: TestDatabaseType
 
@@ -22,7 +22,7 @@ function buildCodegenArgument(url: string): string[] {
   const allArgument = [
     "--dialect=postgres",
     `--url=${url}`,
-    "--out-file=src/database/generated/database.ts",
+    "--out-file=src/generated/database.ts",
     "--exclude-pattern=public.applied_migration",
     `--overrides=${JSON.stringify({
       columns: {
@@ -45,7 +45,7 @@ describe("generated database types", () => {
     const { user, password, host, port, database } = testDatabase.connection
     const url = `postgres://${user}:${password}@${host}:${port}/${database}`
 
-    const run = runFile("node_modules/.bin/kysely-codegen", buildCodegenArgument(url), { cwd: apiDirectory })
+    const run = runFile("node_modules/.bin/kysely-codegen", buildCodegenArgument(url), { cwd: databaseDirectory })
 
     await expect(run).resolves.toBeDefined()
   }, 60_000)

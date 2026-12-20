@@ -5,6 +5,6 @@ export default defineProject({
   test: {
     name: "api",
     include: ["src/**/*.test.ts", "test/**/*.test.ts"],
-    globalSetup: ["test/start-database-container.ts"],
+    globalSetup: ["../../packages/database/test-support/start-database-container.ts"],
   },
 })

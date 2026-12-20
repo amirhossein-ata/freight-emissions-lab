@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "./packages/shared" },
+    { "path": "./packages/database" },
     { "path": "./apps/api" },
     { "path": "./packages/shared/test" },
     { "path": "./tsconfig.tooling.json" }

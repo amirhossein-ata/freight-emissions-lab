@@ -37,6 +37,7 @@ apps/emissions-worker  Kafka consumer (slice 1)
 apps/calculator        gRPC service (slice 2)
 apps/web               React app: Vite, TanStack Query; GraphQL Codegen from slice 3 (slice 1 onward)
 packages/shared        types, Zod schemas, emissions formula
+packages/database      migrations, seed, generated Kysely types, test database helpers (slice 1)
 packages/proto         .proto files (slice 2)
 infra/                 docker-compose, Kubernetes manifests (slice 4)
 lint/                  the repo's Oxlint plugin for docs/coding-standards.md

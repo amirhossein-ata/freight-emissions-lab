@@ -1,8 +1,8 @@
 import { readdir } from "node:fs/promises"
 import { runner } from "node-pg-migrate"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
-import { migrationDirectory, migrationTable } from "@test/template-database.ts"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@freight-emissions-lab/database/test-support/test-database"
+import { migrationDirectory, migrationTable } from "@freight-emissions-lab/database/test-support/template-database"
 
 let testDatabase: TestDatabaseType
 
