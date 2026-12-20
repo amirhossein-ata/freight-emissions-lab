@@ -1,4 +1,4 @@
-import { errorResponseSchema, shipmentResponseSchema } from "@freight-emissions-lab/shared"
+import { errorResponseSchema, shipmentCreatedEventSchema, shipmentResponseSchema } from "@freight-emissions-lab/shared"
 import type { FastifyInstance } from "fastify"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { buildDatabase } from "@/database/database.ts"
@@ -47,13 +47,13 @@ async function sendShipmentRequest(body: unknown, targetCustomerId: string = cus
   return app.inject({ method: "POST", url: `/customer/${targetCustomerId}/shipment`, payload: body as object })
 }
 
-async function calculateRowCount(table: "shipment" | "leg" | "emission_result"): Promise<number> {
+async function calculateRowCount(table: "shipment" | "leg" | "emission_result" | "outbox"): Promise<number> {
   const result = await testDatabase.pool.query<{ count: string }>(`SELECT count(*) FROM ${table}`)
   return Number(result.rows[0]!.count)
 }
 
 describe("POST /customer/:customer_id/shipment", () => {
-  it("create the shipment, its legs and their results, and return 201 with the full shipment", async () => {
+  it("create the shipment and its legs, pending and with no results, and return 201 with the full shipment", async () => {
     const response = await sendShipmentRequest(buildRequest())
 
     expect(response.statusCode).toBe(201)
@@ -66,60 +66,39 @@ describe("POST /customer/:customer_id/shipment", () => {
     ])
     expect(shipment.all_leg[0]!.origin.name).toBe("Shanghai")
     expect(await calculateRowCount("leg")).toBe(2)
-    expect(await calculateRowCount("emission_result")).toBe(2)
+    expect(await calculateRowCount("emission_result")).toBe(0)
+    const status = await testDatabase.pool.query<{ emissions_status: string }>(
+      `SELECT emissions_status FROM shipment WHERE id = $1`,
+      [shipment.id],
+    )
+    expect(status.rows[0]!.emissions_status).toBe("pending")
   })
 
-  it("store each result against its own leg, calculated from the stored distance", async () => {
+  it("write exactly one unpublished outbox row whose payload is a valid shipment.created event", async () => {
     const response = await sendShipmentRequest(buildRequest())
     const shipment = shipmentResponseSchema.parse(response.json())
 
     const result = await testDatabase.pool.query<{
-      sequence: number
-      leg_distance: string
-      result_distance: string
-      tank_to_wheel_kilogram_co2e: string
-    }>(
-      `SELECT leg.sequence, leg.distance_kilometre AS leg_distance,
-           emission_result.distance_kilometre AS result_distance, emission_result.tank_to_wheel_kilogram_co2e
-       FROM emission_result JOIN leg ON leg.id = emission_result.leg_id
-       WHERE leg.shipment_id = $1 ORDER BY leg.sequence`,
-      [shipment.id],
-    )
-    const legRoad = result.rows[1]!
-    expect(legRoad.result_distance).toBe(legRoad.leg_distance)
-    // 5 tonnes × road 64 grams per tonne-kilometre
-    expect(Number(legRoad.tank_to_wheel_kilogram_co2e)).toBeCloseTo((Number(legRoad.leg_distance) * 5 * 64) / 1000, 5)
+      event_id: string
+      aggregate_id: string
+      event_type: string
+      payload: unknown
+      published_at: Date | null
+    }>(`SELECT event_id, aggregate_id, event_type, payload, published_at FROM outbox`)
+
+    expect(result.rows).toHaveLength(1)
+    const row = result.rows[0]!
+    const event = shipmentCreatedEventSchema.parse(row.payload)
+    expect(event).toMatchObject({ event_id: row.event_id, shipment_id: shipment.id, schema_version: 1 })
+    expect(row).toMatchObject({ aggregate_id: shipment.id, event_type: "shipment.created", published_at: null })
   })
 
-  it("store every first result as version 1", async () => {
-    const response = await sendShipmentRequest(buildRequest())
-    const shipment = shipmentResponseSchema.parse(response.json())
+  it("give each event its own id", async () => {
+    await sendShipmentRequest(buildRequest({ reference: "PO-1" }))
+    await sendShipmentRequest(buildRequest({ reference: "PO-2" }))
 
-    const result = await testDatabase.pool.query<{ version: number }>(
-      `SELECT version FROM emission_result WHERE shipment_id = $1`,
-      [shipment.id],
-    )
-    expect(result.rows.map((row) => row.version)).toEqual([1, 1])
-  })
-
-  it("pick the emission factor with the latest valid_from on or before the shipment date", async () => {
-    await testDatabase.pool.query(
-      `INSERT INTO emission_factor (mode, tank_to_wheel_gram_per_tonne_kilometre, well_to_wheel_gram_per_tonne_kilometre, source, valid_from)
-       VALUES ('road', 50, 70, 'Newer road factor for the test', '2026-11-20'),
-              ('road', 10, 20, 'Future road factor for the test', '2026-11-21')`,
-    )
-    try {
-      await sendShipmentRequest(buildRequest())
-      const result = await testDatabase.pool.query<{ source: string }>(
-        `SELECT emission_factor.source FROM emission_result
-         JOIN emission_factor ON emission_factor.id = emission_result.factor_id
-         WHERE emission_factor.mode = 'road'`,
-      )
-      expect(result.rows.map((row) => row.source)).toEqual(["Newer road factor for the test"])
-    } finally {
-      await deleteAllNonReferenceRow(testDatabase.pool)
-      await testDatabase.pool.query(`DELETE FROM emission_factor WHERE source LIKE '% road factor for the test'`)
-    }
+    const result = await testDatabase.pool.query<{ count: string }>(`SELECT count(DISTINCT event_id) FROM outbox`)
+    expect(Number(result.rows[0]!.count)).toBe(2)
   })
 
   it("return 422 with every unknown location code, and write nothing", async () => {
@@ -135,6 +114,7 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(body.code).toBe("location_invalid")
     expect(body.all_error?.map((error) => error.path)).toEqual(["all_leg.0.origin_code", "all_leg.1.destination_code"])
     expect(await calculateRowCount("shipment")).toBe(0)
+    expect(await calculateRowCount("outbox")).toBe(0)
   })
 
   it("return 422 when no factor is valid on the shipment date, and write nothing", async () => {
@@ -145,6 +125,7 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(body.code).toBe("emission_factor_missing")
     expect(body.all_error?.map((error) => error.path)).toEqual(["all_leg.0.mode", "all_leg.1.mode"])
     expect(await calculateRowCount("shipment")).toBe(0)
+    expect(await calculateRowCount("outbox")).toBe(0)
   })
 
   it("return 409 for a reference the customer already used, ignoring case", async () => {
@@ -155,6 +136,7 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(response.statusCode).toBe(409)
     expect(errorResponseSchema.parse(response.json()).code).toBe("reference_duplicate")
     expect(await calculateRowCount("shipment")).toBe(1)
+    expect(await calculateRowCount("outbox")).toBe(1)
   })
 
   it("let exactly one of two simultaneous requests with the same reference win", async () => {
@@ -163,6 +145,7 @@ describe("POST /customer/:customer_id/shipment", () => {
     expect(allResponse.map((response) => response.statusCode).sort()).toEqual([201, 409])
     expect(await calculateRowCount("shipment")).toBe(1)
     expect(await calculateRowCount("leg")).toBe(2)
+    expect(await calculateRowCount("outbox")).toBe(1)
   })
 
   it("return 404 for a customer that does not exist, or an id that is not a number", async () => {

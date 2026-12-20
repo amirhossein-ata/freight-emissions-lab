@@ -11,6 +11,18 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -31,6 +43,7 @@ export interface EmissionFactor {
 
 export interface EmissionResult {
   calculated_at: Generated<Timestamp>;
+  data_quality: string;
   distance_kilometre: Numeric;
   factor_id: Int8;
   id: Generated<string>;
@@ -66,10 +79,21 @@ export interface LocationCode {
   location_id: Int8;
 }
 
+export interface Outbox {
+  aggregate_id: string;
+  created_at: Generated<Timestamp>;
+  event_id: string;
+  event_type: string;
+  id: Generated<Int8>;
+  payload: Json;
+  published_at: Timestamp | null;
+}
+
 export interface Shipment {
   created_at: Generated<Timestamp>;
   customer_id: Int8;
   direction: import("@freight-emissions-lab/shared").DirectionType;
+  emissions_status: Generated<import("@freight-emissions-lab/shared").EmissionsStatusType>;
   id: Generated<string>;
   reference: string;
   shipment_date: Timestamp;
@@ -84,5 +108,6 @@ export interface DB {
   leg: Leg;
   location: Location;
   location_code: LocationCode;
+  outbox: Outbox;
   shipment: Shipment;
 }

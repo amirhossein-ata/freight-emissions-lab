@@ -17,6 +17,13 @@ const emissionsCalculatedSchema = z.object({
   all_result: z.array(legResultSchema),
 })
 
-// The pending and failed members arrive with the outbox (ADR 0006).
-export const emissionsResponseSchema = z.discriminatedUnion("status", [emissionsCalculatedSchema])
+const emissionsPendingSchema = z.object({ status: z.literal("pending") })
+
+const emissionsFailedSchema = z.object({ status: z.literal("failed") })
+
+export const emissionsResponseSchema = z.discriminatedUnion("status", [
+  emissionsPendingSchema,
+  emissionsCalculatedSchema,
+  emissionsFailedSchema,
+])
 export type EmissionsResponseType = z.infer<typeof emissionsResponseSchema>

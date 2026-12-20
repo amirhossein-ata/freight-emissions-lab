@@ -1,4 +1,10 @@
-import { emissionsResponseSchema, errorResponseSchema, shipmentResponseSchema } from "@freight-emissions-lab/shared"
+import {
+  emissionsResponseSchema,
+  errorResponseSchema,
+  shipmentResponseSchema,
+  type EmissionsResponseType,
+  type EmissionsStatusType,
+} from "@freight-emissions-lab/shared"
 import type { FastifyInstance } from "fastify"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { buildDatabase } from "@/database/database.ts"
@@ -6,6 +12,8 @@ import { buildServer } from "@/server.ts"
 import { buildShipmentRoute } from "@/shipment/shipment-route.ts"
 import { deleteAllNonReferenceRow } from "@test/delete-all-non-reference-row.ts"
 import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
+
+type EmissionsCalculatedType = Extract<EmissionsResponseType, { status: "calculated" }>
 
 let testDatabase: TestDatabaseType
 let app: FastifyInstance
@@ -59,6 +67,46 @@ function sendGetRequest(url: string) {
   return app.inject({ method: "GET", url })
 }
 
+// Stands in for the emissions worker: leg n gets n × 10 kilograms tank-to-wheel and n × 12 well-to-wheel.
+async function createShipmentCalculated(): Promise<string> {
+  const shipmentId = await createShipmentThroughApi()
+  await testDatabase.pool.query(
+    `INSERT INTO emission_result (
+       shipment_id, leg_id, version, data_quality, factor_id, weight_kilogram, distance_kilometre,
+       tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e
+     )
+     SELECT leg.shipment_id, leg.id, 1, 'default', factor.id, shipment.weight_kilogram, leg.distance_kilometre,
+       leg.sequence * 10, leg.sequence * 12
+     FROM leg
+     JOIN shipment ON shipment.id = leg.shipment_id
+     JOIN LATERAL (
+       SELECT emission_factor.id FROM emission_factor
+       WHERE emission_factor.mode = leg.mode
+       ORDER BY emission_factor.valid_from DESC
+       LIMIT 1
+     ) AS factor ON true
+     WHERE leg.shipment_id = $1`,
+    [shipmentId],
+  )
+  await updateEmissionsStatus(shipmentId, "calculated")
+  return shipmentId
+}
+
+async function updateEmissionsStatus(shipmentId: string, status: EmissionsStatusType): Promise<void> {
+  await testDatabase.pool.query(`UPDATE shipment SET emissions_status = $2 WHERE id = $1`, [shipmentId, status])
+}
+
+async function getEmissionsCalculated(shipmentId: string): Promise<EmissionsCalculatedType> {
+  const response = await sendGetRequest(`/customer/${customerId}/shipment/${shipmentId}/emissions`)
+  expect(response.statusCode).toBe(200)
+  const emissions = emissionsResponseSchema.parse(response.json())
+  if (emissions.status === "calculated") {
+    return emissions
+  } else {
+    throw new Error(`Expected calculated emissions, got ${emissions.status}`)
+  }
+}
+
 async function createEmissionResultNextVersion(
   shipmentId: string,
   legSequence: number,
@@ -66,10 +114,11 @@ async function createEmissionResultNextVersion(
 ): Promise<void> {
   await testDatabase.pool.query(
     `INSERT INTO emission_result (
-       shipment_id, leg_id, version, factor_id, weight_kilogram, distance_kilometre,
+       shipment_id, leg_id, version, data_quality, factor_id, weight_kilogram, distance_kilometre,
        tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e
      )
-     SELECT emission_result.shipment_id, emission_result.leg_id, emission_result.version + 1, emission_result.factor_id,
+     SELECT emission_result.shipment_id, emission_result.leg_id, emission_result.version + 1,
+       emission_result.data_quality, emission_result.factor_id,
        emission_result.weight_kilogram, emission_result.distance_kilometre, $3, $4
      FROM emission_result
      JOIN leg ON leg.id = emission_result.leg_id
@@ -126,50 +175,44 @@ describe("GET /customer/:customer_id/shipment/:id", () => {
 })
 
 describe("GET /customer/:customer_id/shipment/:id/emissions", () => {
-  it("return 200 with one result per leg in sequence order, and their total", async () => {
+  it("return 200 with only the pending status for a shipment the worker has not calculated yet", async () => {
     const shipmentId = await createShipmentThroughApi()
 
     const response = await sendGetRequest(`/customer/${customerId}/shipment/${shipmentId}/emissions`)
 
     expect(response.statusCode).toBe(200)
-    const emissions = emissionsResponseSchema.parse(response.json())
-    expect(emissions.status).toBe("calculated")
+    expect(emissionsResponseSchema.parse(response.json())).toEqual({ status: "pending" })
+  })
+
+  it("return 200 with one result per leg in sequence order, and their total, once calculated", async () => {
+    const shipmentId = await createShipmentCalculated()
+
+    const emissions = await getEmissionsCalculated(shipmentId)
+
     expect(emissions.all_result.map((result) => result.leg_sequence)).toEqual([1, 2])
-    const tankToWheelSum = emissions.all_result.reduce((sum, result) => sum + result.tank_to_wheel_kilogram_co2e, 0)
-    expect(emissions.total.tank_to_wheel_kilogram_co2e).toBeCloseTo(tankToWheelSum, 6)
+    expect(emissions.all_result.map((result) => result.tank_to_wheel_kilogram_co2e)).toEqual([10, 20])
+    expect(emissions.total).toEqual({ tank_to_wheel_kilogram_co2e: 30, well_to_wheel_kilogram_co2e: 36 })
   })
 
   it("count only the highest version of a recalculated leg, so the total does not double-count", async () => {
-    const shipmentId = await createShipmentThroughApi()
+    const shipmentId = await createShipmentCalculated()
     await createEmissionResultNextVersion(shipmentId, 1, { tankToWheel: "100.000000", wellToWheel: "120.000000" })
-    await createEmissionResultNextVersion(shipmentId, 1, { tankToWheel: "10.000000", wellToWheel: "12.000000" })
+    await createEmissionResultNextVersion(shipmentId, 1, { tankToWheel: "5.000000", wellToWheel: "6.000000" })
+
+    const emissions = await getEmissionsCalculated(shipmentId)
+
+    expect(emissions.all_result.map((result) => result.tank_to_wheel_kilogram_co2e)).toEqual([5, 20])
+    expect(emissions.total).toEqual({ tank_to_wheel_kilogram_co2e: 25, well_to_wheel_kilogram_co2e: 30 })
+  })
+
+  it("return 200 with only the failed status for a shipment the worker gave up on", async () => {
+    const shipmentId = await createShipmentThroughApi()
+    await updateEmissionsStatus(shipmentId, "failed")
 
     const response = await sendGetRequest(`/customer/${customerId}/shipment/${shipmentId}/emissions`)
 
-    const emissions = emissionsResponseSchema.parse(response.json())
-    expect(emissions.all_result).toHaveLength(2)
-    const legFirst = emissions.all_result[0]!
-    const legSecond = emissions.all_result[1]!
-    expect(legFirst.tank_to_wheel_kilogram_co2e).toBe(10)
-    expect(emissions.total.tank_to_wheel_kilogram_co2e).toBeCloseTo(10 + legSecond.tank_to_wheel_kilogram_co2e, 6)
-    expect(emissions.total.well_to_wheel_kilogram_co2e).toBeCloseTo(12 + legSecond.well_to_wheel_kilogram_co2e, 6)
-  })
-
-  it("return a zero total and no results for a shipment that has no results yet", async () => {
-    const shipment = await testDatabase.pool.query<{ id: string }>(
-      `INSERT INTO shipment (customer_id, reference, direction, weight_kilogram, shipment_date)
-       VALUES ($1, 'PO-NO-RESULT', 'inbound', 1000, '2026-11-20') RETURNING id`,
-      [customerId],
-    )
-
-    const response = await sendGetRequest(`/customer/${customerId}/shipment/${shipment.rows[0]!.id}/emissions`)
-
     expect(response.statusCode).toBe(200)
-    expect(emissionsResponseSchema.parse(response.json())).toEqual({
-      status: "calculated",
-      total: { tank_to_wheel_kilogram_co2e: 0, well_to_wheel_kilogram_co2e: 0 },
-      all_result: [],
-    })
+    expect(emissionsResponseSchema.parse(response.json())).toEqual({ status: "failed" })
   })
 
   it("return 404 for another customer's shipment", async () => {

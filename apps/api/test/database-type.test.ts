@@ -29,6 +29,7 @@ function buildCodegenArgument(url: string): string[] {
         "emission_factor.mode": 'import("@freight-emissions-lab/shared").TransportModeType',
         "leg.mode": 'import("@freight-emissions-lab/shared").TransportModeType',
         "shipment.direction": 'import("@freight-emissions-lab/shared").DirectionType',
+        "shipment.emissions_status": 'Generated<import("@freight-emissions-lab/shared").EmissionsStatusType>',
       },
     })}`,
   ]

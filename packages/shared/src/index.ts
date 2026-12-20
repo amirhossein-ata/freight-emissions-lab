@@ -17,6 +17,7 @@ export {
   type ErrorResponseType,
   type FieldErrorType,
 } from "@/schema/error-response.js"
+export { shipmentCreatedEventSchema, type ShipmentCreatedEventType } from "@/schema/shipment-event.js"
 export { shipmentResponseSchema, type ShipmentResponseType } from "@/schema/shipment-response.js"
 export type { CoordinateType } from "@/type/coordinate.js"
 export type { EmissionFactorType } from "@/type/emission-factor.js"
@@ -24,4 +25,11 @@ export type { LegEmissionType } from "@/type/leg-emission.js"
 export { distanceDatabaseSchema, Distance } from "@/unit/distance.js"
 export { numericDatabaseSchema } from "@/unit/numeric-database-schema.js"
 export { weightDatabaseSchema, Weight } from "@/unit/weight.js"
-export { directionSchema, transportModeSchema, type DirectionType, type TransportModeType } from "@/value-list.js"
+export {
+  directionSchema,
+  emissionsStatusSchema,
+  transportModeSchema,
+  type DirectionType,
+  type EmissionsStatusType,
+  type TransportModeType,
+} from "@/value-list.js"

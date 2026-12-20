@@ -80,6 +80,10 @@ _Avoid_: Message, notification, job
 The unique identifier of one event, created together with the shipment so that a repeat of the same event can be recognised and ignored. It identifies the event, never the shipment: a recalculation is a new event with a new id.
 _Avoid_: Message id, request id, shipment id
 
+**Outbox**:
+A table where an event is written in the same transaction as the change it describes, so the change and its event are saved together or not at all. A separate relay process later sends each unsent row to Kafka and marks it sent; a crash in between sends the same event again, never loses it.
+_Avoid_: Event queue, pending events table, job table
+
 **Processed event**:
 A record that the worker has already handled one event, kept so that a repeat of the same event is skipped. It is written in the same transaction as the result, so it exists exactly when the work was done.
 _Avoid_: Seen event, deduplication record, receipt
