@@ -12,7 +12,7 @@
   },
   "scripts": {
     "prepare": "lefthook install",
-    "build": "tsc --build && tsc-alias --project packages/shared/tsconfig.json && tsc-alias --project packages/database/tsconfig.json && tsc-alias --project apps/api/tsconfig.json",
+    "build": "tsc --build && tsc-alias --project packages/shared/tsconfig.json && tsc-alias --project packages/database/tsconfig.json && tsc-alias --project apps/api/tsconfig.json && tsc-alias --project apps/outbox-relay/tsconfig.json",
     "clean": "tsc --build --clean",
     "lint": "oxlint",
     "test": "vitest run",
@@ -22,7 +22,8 @@
     "database:seed": "cat packages/database/seed/development-customer.sql | docker compose --file infra/docker-compose.yml exec --no-TTY postgres psql --username freight --dbname freight_emissions --set ON_ERROR_STOP=1 --quiet",
     "database:down": "docker compose --file infra/docker-compose.yml down",
     "kafka:up": "docker compose --file infra/docker-compose.yml up --detach --wait kafka && docker compose --file infra/docker-compose.yml run --rm kafka-topic-setup",
-    "kafka:topic": "docker compose --file infra/docker-compose.yml run --rm kafka-topic-setup"
+    "kafka:topic": "docker compose --file infra/docker-compose.yml run --rm kafka-topic-setup",
+    "relay:start": "bun run --cwd apps/outbox-relay start"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
@@ -32,5 +33,8 @@
     "tsc-alias": "^1.9.12",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "trustedDependencies": [
+    "@confluentinc/kafka-javascript"
+  ]
 }

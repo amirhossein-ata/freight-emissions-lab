@@ -21,6 +21,7 @@
     "apps/api/test",
     "apps/api/src",
     "packages/database/vitest.config.ts",
+    "apps/outbox-relay/vitest.config.ts",
     "packages/database/test",
     "packages/database/test-support"
   ]

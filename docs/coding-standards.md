@@ -63,6 +63,9 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `stop` | End a process or service that `start` began | `stopDatabaseContainer` |
 | `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
 | `throw` | Raise an error and never return | `throwValueUnhandled` |
+| `wait` | Pause until a condition holds, such as a lock becoming free | `waitForRelayLock` |
+| `request` | Ask for work to run soon, without running it now | `requestSend` |
+| `consume` | Read events from Kafka | `consumeShipmentEvent` |
 | `watch` | Subscribe to a stream of events, such as a pool's errors | `watchPoolError` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
