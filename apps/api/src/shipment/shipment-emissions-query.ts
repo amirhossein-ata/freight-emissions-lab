@@ -1,4 +1,9 @@
-import { numericDatabaseSchema, type EmissionsResponseType, type EmissionsStatusType } from "@freight-emissions-lab/shared"
+import {
+  numericDatabaseSchema,
+  throwValueUnhandled,
+  type EmissionsResponseType,
+  type EmissionsStatusType,
+} from "@freight-emissions-lab/shared"
 import { sql, type Kysely } from "kysely"
 import type { DatabaseType } from "@/database/database.js"
 
@@ -85,11 +90,16 @@ export async function findShipmentEmissionsOrNull(
 
 // Results and status change together in the worker's transaction (ADR 0006), so the status decides what is shown.
 function buildEmissionsResponse(allRow: ShipmentEmissionsRowType[]): EmissionsResponseType {
-  const rowFirst = allRow[0]!
-  if (rowFirst.emissions_status === "calculated") {
-    return buildEmissionsCalculatedResponse(allRow)
-  } else {
-    return { status: rowFirst.emissions_status }
+  const status = allRow[0]!.emissions_status
+  switch (status) {
+    case "pending":
+      return { status: "pending" }
+    case "calculated":
+      return buildEmissionsCalculatedResponse(allRow)
+    case "failed":
+      return { status: "failed" }
+    default:
+      return throwValueUnhandled(status)
   }
 }
 

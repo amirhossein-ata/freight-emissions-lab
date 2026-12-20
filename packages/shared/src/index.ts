@@ -19,6 +19,7 @@ export {
 } from "@/schema/error-response.js"
 export { shipmentCreatedEventSchema, type ShipmentCreatedEventType } from "@/schema/shipment-event.js"
 export { shipmentResponseSchema, type ShipmentResponseType } from "@/schema/shipment-response.js"
+export { throwValueUnhandled } from "@/throw-value-unhandled.js"
 export type { CoordinateType } from "@/type/coordinate.js"
 export type { EmissionFactorType } from "@/type/emission-factor.js"
 export type { LegEmissionType } from "@/type/leg-emission.js"

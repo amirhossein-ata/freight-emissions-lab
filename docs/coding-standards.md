@@ -62,6 +62,7 @@ Every function name starts with a verb. Pick one from this list whenever one fit
 | `start` | Begin a process or service that keeps running until stopped | `startDatabaseContainer` |
 | `stop` | End a process or service that `start` began | `stopDatabaseContainer` |
 | `report` | Tell a tool about a problem it should show, such as a lint error | `reportIfNotLast` |
+| `throw` | Raise an error and never return | `throwValueUnhandled` |
 | `watch` | Subscribe to a stream of events, such as a pool's errors | `watchPoolError` |
 | `is`, `has` | Answer yes or no | `isAllowed`, `hasPrimaryCode` |
 
@@ -173,13 +174,42 @@ Every `type` and `interface` name ends in `Type`, so a reader can tell a type fr
 
 ### 12. A domain step's name says what it decides or writes, and from what
 
-The steps of a domain flow (the functions a flow such as `createShipment` chains) are read more than any other code, so their names are verbose and literal, never clever. Reading the chain alone should tell a newcomer what the flow does. Name what the step decides or writes, and from which input: `validateCustomerExists`, `determineAllLegLocationFromCode`, `determineAllLegEmissionFactorOnShipmentDate`, `createShipmentWithLegAndEmissionResult`, `getShipmentCreated`. A step that can refuse with a named error is a `validate` or a `determine`, not a `find`.
+The steps of a domain flow (the functions a flow such as `createShipment` chains) are read more than any other code, so their names are verbose and literal, never clever. Reading the chain alone should tell a newcomer what the flow does. Name what the step decides or writes, and from which input: `validateCustomerExists`, `determineAllLegLocationFromCode`, `validateAllLegEmissionFactorOnShipmentDate`, `createShipmentWithLegAndOutboxEvent`, `getShipmentCreated`. A step that can refuse with a named error is a `validate` or a `determine`, not a `find`.
 
 ## Imports, added Dec 8 2026
 
 ### 13. No relative imports
 
 Import a file in the same package through its path alias, never with `./` or `../`: `@/database/run-in-transaction.js` in `src`, `@test/test-database.ts` for the API's test helpers, `@lint/plugin.ts` for the lint plugin. Another package is imported by its name (`@freight-emissions-lab/shared`). An import then reads the same from every file, and moving the importing file doesn't break it. Enforced by Oxlint's `no-restricted-imports` rule; see [ADR 0022](adr/0022-path-aliases-instead-of-relative-imports.md).
+
+## Value lists, added Dec 20 2026
+
+### 14. A branch on a value list handles every value, checked by the compiler
+
+When code branches on a value list (a Zod enum, a union of literals such as an emissions status, or a union of objects told apart by one field, such as `ShipmentErrorType` by `type`), it uses a `switch` with one `case` per value and a `default` that calls `throwValueUnhandled(value)` from `packages/shared`. The `default` receives the type `never`, so adding a value to the list makes the build fail at every branch that doesn't handle it yet; if a value from outside the list still arrives at run time, the function throws instead of quietly picking a branch. An `if` on one value with an `else` for "everything else" is not allowed for value lists.
+
+```ts
+// Not allowed: a new status would silently take the else branch
+if (status === "calculated") {
+  return buildEmissionsCalculatedResponse(allRow)
+} else {
+  return { status }
+}
+
+// Allowed
+switch (status) {
+  case "pending":
+    return { status: "pending" }
+  case "calculated":
+    return buildEmissionsCalculatedResponse(allRow)
+  case "failed":
+    return { status: "failed" }
+  default:
+    return throwValueUnhandled(status)
+}
+```
+
+Checked in review; the linter has no type information to see that a `switch` is on a value list.
 
 ## Applying these rules
 
