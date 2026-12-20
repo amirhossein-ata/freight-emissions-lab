@@ -17,5 +17,47 @@ services:
       timeout: 3s
       retries: 15
 
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      CLUSTER_ID: wpJGO_iaRwWKNyeg6KLDlw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: HOST://:9092,CONTROLLER://:9093,CONTAINER://:19092
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,CONTAINER://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,CONTROLLER:PLAINTEXT,CONTAINER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINER
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:19092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  kafka-topic-setup:
+    image: apache/kafka:4.4.0
+    profiles: [setup]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVER: kafka:19092
+    volumes:
+      - ./kafka/create-topic.sh:/create-topic.sh:ro
+    entrypoint: ["/bin/bash", "/create-topic.sh"]
+
 volumes:
   postgres-data:
+  kafka-data:
