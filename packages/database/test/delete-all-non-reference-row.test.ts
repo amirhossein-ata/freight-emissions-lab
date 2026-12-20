@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { deleteAllNonReferenceRow } from "@test/delete-all-non-reference-row.ts"
-import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@test/test-database.ts"
+import { deleteAllNonReferenceRow } from "@freight-emissions-lab/database/test-support/delete-all-non-reference-row"
+import { createTestDatabase, deleteTestDatabase, type TestDatabaseType } from "@freight-emissions-lab/database/test-support/test-database"
 
 let testDatabase: TestDatabaseType
 

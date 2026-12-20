@@ -17,7 +17,7 @@ Any fix has to work with the existing tools: `tsc --build` compiles into `dist/`
 
 ## Decision
 
-Use TypeScript paths. Each package maps `@/*` to its own `src/*`; the API's test helpers are `@test/*` and the lint plugin is `@lint/*`. After `tsc --build`, `tsc-alias` rewrites the aliases in `dist/` into relative paths. Vitest resolves them with Vite's built-in `resolve.tsconfigPaths`. Oxlint's `no-restricted-imports` rule bans `./` and `../` imports.
+Use TypeScript paths. Each package maps `@/*` to its own `src/*`; the database test helpers are imported by package name (`@freight-emissions-lab/database/test-support/test-database`) and the lint plugin is `@lint/*`. After `tsc --build`, `tsc-alias` rewrites the aliases in `dist/` into relative paths. Vitest resolves them with Vite's built-in `resolve.tsconfigPaths`. Oxlint's `no-restricted-imports` rule bans `./` and `../` imports.
 
 ## Consequences
 

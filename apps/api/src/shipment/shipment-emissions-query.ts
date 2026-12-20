@@ -5,7 +5,7 @@ import {
   type EmissionsStatusType,
 } from "@freight-emissions-lab/shared"
 import { sql, type Kysely } from "kysely"
-import type { DatabaseType } from "@/database/database.js"
+import type { DatabaseType } from "@freight-emissions-lab/database"
 
 type ShipmentEmissionsRowType = {
   emissions_status: EmissionsStatusType

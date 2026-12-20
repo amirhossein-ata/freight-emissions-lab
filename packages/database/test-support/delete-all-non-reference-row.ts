@@ -1,5 +1,5 @@
 import pg from "pg"
-import { migrationTable } from "@test/template-database.ts"
+import { migrationTable } from "@freight-emissions-lab/database/test-support/template-database"
 
 export const allReferenceTable = [migrationTable, "customer", "location", "location_code", "emission_factor"]
 

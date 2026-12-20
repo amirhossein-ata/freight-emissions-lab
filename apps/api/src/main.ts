@@ -1,5 +1,5 @@
 import pg from "pg"
-import { buildDatabase, watchPoolError } from "@/database/database.js"
+import { buildDatabase, watchPoolError } from "@freight-emissions-lab/database"
 import { buildServer } from "@/server.js"
 import { buildShipmentRoute } from "@/shipment/shipment-route.js"
 

@@ -8,7 +8,7 @@ import {
 import { sql, type Kysely } from "kysely"
 import { ResultAsync } from "neverthrow"
 import { convertConstraintError } from "@/database/constraint-error.js"
-import type { DatabaseType } from "@/database/database.js"
+import type { DatabaseType } from "@freight-emissions-lab/database"
 import type { ShipmentErrorType } from "@/error/shipment-error.js"
 
 export type LocationRowType = {

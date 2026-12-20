@@ -3,7 +3,10 @@
   "files": [],
   "references": [
     { "path": "./packages/shared" },
+    { "path": "./packages/database" },
     { "path": "./apps/api" },
+    { "path": "./apps/outbox-relay" },
+    { "path": "./apps/outbox-relay/test" },
     { "path": "./packages/shared/test" },
     { "path": "./tsconfig.tooling.json" }
   ]

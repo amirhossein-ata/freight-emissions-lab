@@ -1,6 +1,6 @@
 import type { ShipmentCreatedEventType } from "@freight-emissions-lab/shared"
 import type { Kysely } from "kysely"
-import type { DatabaseType } from "@/database/database.js"
+import type { DatabaseType } from "@freight-emissions-lab/database"
 
 export async function createOutboxRow(database: Kysely<DatabaseType>, event: ShipmentCreatedEventType): Promise<void> {
   await database

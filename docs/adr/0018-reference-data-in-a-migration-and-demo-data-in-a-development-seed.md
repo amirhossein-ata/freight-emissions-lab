@@ -15,7 +15,7 @@ Slice 1 needs data before anything works (issue #24). Some of it is reference da
 
 ## Decision
 
-Split by kind. Reference data is inserted by a migration, starting with `insert-reference-data`, whose down section deletes exactly the rows it inserted. Demo data lives in `apps/api/seed/` as SQL that can run more than once without creating duplicates, loaded with `bun run database:seed` into the local Postgres from `infra/docker-compose.yml`. Tests that need a customer insert their own.
+Split by kind. Reference data is inserted by a migration, starting with `insert-reference-data`, whose down section deletes exactly the rows it inserted. Demo data lives in `packages/database/seed/` as SQL that can run more than once without creating duplicates, loaded with `bun run database:seed` into the local Postgres from `infra/docker-compose.yml`. Tests that need a customer insert their own.
 
 ## Consequences
 
