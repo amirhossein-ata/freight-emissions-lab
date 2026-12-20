@@ -166,7 +166,7 @@ function createShipmentWithLegAndOutboxEvent(
   }).andThen((shipmentId) =>
     ResultAsync.fromSafePromise(
       createAllLegRowWithDistance(database, shipmentId, allLegLocated)
-        .then(() => createOutboxRow(database, buildShipmentCreatedEvent(shipmentId)))
+        .then(() => createOutboxRow(database, generateShipmentCreatedEvent(shipmentId)))
         .then(() => shipmentId),
     ),
   )
@@ -190,7 +190,7 @@ async function createAllLegRowWithDistance(
   )
 }
 
-function buildShipmentCreatedEvent(shipmentId: string): ShipmentCreatedEventType {
+function generateShipmentCreatedEvent(shipmentId: string): ShipmentCreatedEventType {
   return {
     event_id: randomUUID(),
     event_type: "shipment.created",
