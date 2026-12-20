@@ -1,8 +1,14 @@
-import { numericDatabaseSchema, type EmissionsResponseType } from "@freight-emissions-lab/shared"
+import {
+  numericDatabaseSchema,
+  throwValueUnhandled,
+  type EmissionsResponseType,
+  type EmissionsStatusType,
+} from "@freight-emissions-lab/shared"
 import { sql, type Kysely } from "kysely"
 import type { DatabaseType } from "@/database/database.js"
 
 type ShipmentEmissionsRowType = {
+  emissions_status: EmissionsStatusType
   leg_id: string | null
   leg_sequence: number | null
   tank_to_wheel_kilogram_co2e: string | null
@@ -29,7 +35,7 @@ export async function findShipmentEmissionsOrNull(
     .with("shipment_of_customer", (queryCreator) =>
       queryCreator
         .selectFrom("shipment")
-        .select("shipment.id")
+        .select(["shipment.id", "shipment.emissions_status"])
         .where("shipment.id", "=", shipmentId)
         .where("shipment.customer_id", "=", customerId),
     )
@@ -64,6 +70,7 @@ export async function findShipmentEmissionsOrNull(
     .leftJoin("result_current", (join) => join.onTrue())
     .leftJoin("leg", "leg.id", "result_current.leg_id")
     .select([
+      "shipment_of_customer.emissions_status",
       "result_current.leg_id",
       "leg.sequence as leg_sequence",
       "result_current.tank_to_wheel_kilogram_co2e",
@@ -81,7 +88,22 @@ export async function findShipmentEmissionsOrNull(
   }
 }
 
+// Results and status change together in the worker's transaction (ADR 0006), so the status decides what is shown.
 function buildEmissionsResponse(allRow: ShipmentEmissionsRowType[]): EmissionsResponseType {
+  const status = allRow[0]!.emissions_status
+  switch (status) {
+    case "pending":
+      return { status: "pending" }
+    case "calculated":
+      return buildEmissionsCalculatedResponse(allRow)
+    case "failed":
+      return { status: "failed" }
+    default:
+      return throwValueUnhandled(status)
+  }
+}
+
+function buildEmissionsCalculatedResponse(allRow: ShipmentEmissionsRowType[]): EmissionsResponseType {
   const rowFirst = allRow[0]!
   return {
     status: "calculated",

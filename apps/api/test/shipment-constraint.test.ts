@@ -23,6 +23,7 @@ type EmissionResultRowType = {
   shipment_id: string
   leg_id: string
   version: number
+  data_quality: string
   factor_id: string
   weight_kilogram: string
   distance_kilometre: string
@@ -123,6 +124,7 @@ async function createEmissionResult(
     shipment_id: shipmentId,
     leg_id: legId,
     version: 1,
+    data_quality: "default",
     factor_id: seaFactorId,
     weight_kilogram: "1250.500",
     distance_kilometre: "411.3",
@@ -132,14 +134,15 @@ async function createEmissionResult(
   }
   const result = await testDatabase.pool.query<{ id: string }>(
     `INSERT INTO emission_result (
-       shipment_id, leg_id, version, factor_id, weight_kilogram, distance_kilometre,
+       shipment_id, leg_id, version, data_quality, factor_id, weight_kilogram, distance_kilometre,
        tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id`,
     [
       row.shipment_id,
       row.leg_id,
       row.version,
+      row.data_quality,
       row.factor_id,
       row.weight_kilogram,
       row.distance_kilometre,

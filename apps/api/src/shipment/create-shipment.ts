@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto"
 import {
   calculateDistance,
-  calculateLegEmission,
   type CreateShipmentRequestType,
   type FieldErrorType,
   type LegRequestType,
+  type ShipmentCreatedEventType,
   type ShipmentResponseType,
   type TransportModeType,
 } from "@freight-emissions-lab/shared"
@@ -12,8 +13,8 @@ import type { Kysely } from "kysely"
 import type { DatabaseType } from "@/database/database.js"
 import { runInTransaction } from "@/database/run-in-transaction.js"
 import type { ShipmentErrorType } from "@/error/shipment-error.js"
+import { createOutboxRow } from "@/outbox/outbox-query.js"
 import {
-  createAllEmissionResultRow,
   createAllLegRow,
   createShipmentRow,
   findAllEmissionFactorCurrent,
@@ -24,18 +25,12 @@ import {
   type LocationRowType,
 } from "@/shipment/shipment-query.js"
 
-const emissionResultVersionFirst = 1
-
 type LegLocatedType = LegRequestType & {
   origin: LocationRowType
   destination: LocationRowType
 }
 
-type LegPricedType = LegLocatedType & {
-  factor: EmissionFactorRowType
-}
-
-// numeric(9, 3) keeps three decimals; the emissions are calculated from the same rounded distance that is stored.
+// numeric(9, 3) keeps three decimals; the worker later calculates the emissions from this stored, rounded distance.
 function calculateLegDistanceRoundedForStorage(origin: LocationRowType, destination: LocationRowType): number {
   return Math.round(calculateDistance(origin, destination) * 1000) / 1000
 }
@@ -48,8 +43,8 @@ export function createShipment(
   return runInTransaction(database, (transaction) =>
     validateCustomerExists(transaction, customerId)
       .andThen(() => determineAllLegLocationFromCode(transaction, request.all_leg))
-      .andThen((allLegLocated) => determineAllLegEmissionFactorOnShipmentDate(transaction, allLegLocated, request.shipment_date))
-      .andThen((allLegPriced) => createShipmentWithLegAndEmissionResult(transaction, customerId, request, allLegPriced))
+      .andThen((allLegLocated) => validateAllLegEmissionFactorOnShipmentDate(transaction, allLegLocated, request.shipment_date))
+      .andThen((allLegLocated) => createShipmentWithLegAndOutboxEvent(transaction, customerId, request, allLegLocated))
       .andThen((shipmentId) => getShipmentCreated(transaction, customerId, shipmentId)),
   )
 }
@@ -121,25 +116,26 @@ function validateLegLocation(leg: LegRequestType, index: number, locationByCode:
   }
 }
 
-function determineAllLegEmissionFactorOnShipmentDate(
+// The worker calculates later, but a missing factor is something the caller can fix now, so it is a 422 here.
+function validateAllLegEmissionFactorOnShipmentDate(
   database: Kysely<DatabaseType>,
   allLeg: LegLocatedType[],
   shipmentDate: string,
-): ResultAsync<LegPricedType[], ShipmentErrorType> {
+): ResultAsync<LegLocatedType[], ShipmentErrorType> {
   const allMode: TransportModeType[] = [...new Set(allLeg.map((leg) => leg.mode))]
   return new ResultAsync(
     findAllEmissionFactorCurrent(database, allMode, shipmentDate).then((allFactor) => {
       const factorByMode = new Map(allFactor.map((factor) => [factor.mode, factor]))
-      return buildAllLegPriced(allLeg, factorByMode, shipmentDate)
+      return validateAllLegHasFactor(allLeg, factorByMode, shipmentDate)
     }),
   )
 }
 
-function buildAllLegPriced(
+function validateAllLegHasFactor(
   allLeg: LegLocatedType[],
   factorByMode: Map<TransportModeType, EmissionFactorRowType>,
   shipmentDate: string,
-): Result<LegPricedType[], ShipmentErrorType> {
+): Result<LegLocatedType[], ShipmentErrorType> {
   const allFieldError: FieldErrorType[] = allLeg
     .map((leg, index) => ({ leg, index }))
     .filter(({ leg }) => factorByMode.get(leg.mode) === undefined)
@@ -151,20 +147,16 @@ function buildAllLegPriced(
   if (allFieldError.length > 0) {
     return err({ type: "emission_factor_missing", allFieldError })
   } else {
-    return ok(allLeg.map((leg) => ({ ...leg, factor: factorByMode.get(leg.mode)! })))
+    return ok(allLeg)
   }
 }
 
-function createShipmentWithLegAndEmissionResult(
+function createShipmentWithLegAndOutboxEvent(
   database: Kysely<DatabaseType>,
   customerId: string,
   request: CreateShipmentRequestType,
-  allLegPriced: LegPricedType[],
+  allLegLocated: LegLocatedType[],
 ): ResultAsync<string, ShipmentErrorType> {
-  const allLeg = allLegPriced.map((leg) => ({
-    ...leg,
-    distanceKilometre: calculateLegDistanceRoundedForStorage(leg.origin, leg.destination),
-  }))
   return createShipmentRow(database, {
     customerId,
     reference: request.reference,
@@ -173,45 +165,39 @@ function createShipmentWithLegAndEmissionResult(
     shipmentDate: request.shipment_date,
   }).andThen((shipmentId) =>
     ResultAsync.fromSafePromise(
-      createAllLegRowAndEmissionResultRow(database, shipmentId, request.weight_kilogram, allLeg).then(() => shipmentId),
+      createAllLegRowWithDistance(database, shipmentId, allLegLocated)
+        .then(() => createOutboxRow(database, generateShipmentCreatedEvent(shipmentId)))
+        .then(() => shipmentId),
     ),
   )
 }
 
-async function createAllLegRowAndEmissionResultRow(
+async function createAllLegRowWithDistance(
   database: Kysely<DatabaseType>,
   shipmentId: string,
-  weightKilogram: number,
-  allLeg: (LegPricedType & { distanceKilometre: number })[],
+  allLegLocated: LegLocatedType[],
 ): Promise<void> {
-  const legIdBySequence = await createAllLegRow(
+  await createAllLegRow(
     database,
     shipmentId,
-    allLeg.map((leg) => ({
+    allLegLocated.map((leg) => ({
       sequence: leg.sequence,
       mode: leg.mode,
       originLocationId: leg.origin.id,
       destinationLocationId: leg.destination.id,
-      distanceKilometre: leg.distanceKilometre,
+      distanceKilometre: calculateLegDistanceRoundedForStorage(leg.origin, leg.destination),
     })),
   )
-  await createAllEmissionResultRow(
-    database,
-    shipmentId,
-    legIdBySequence,
-    allLeg.map((leg) => {
-      const emission = calculateLegEmission(leg.distanceKilometre, weightKilogram, leg.factor)
-      return {
-        legSequence: leg.sequence,
-        version: emissionResultVersionFirst,
-        factorId: leg.factor.id,
-        weightKilogram,
-        distanceKilometre: leg.distanceKilometre,
-        tankToWheelKilogramCo2e: emission.tankToWheelKilogramCo2e,
-        wellToWheelKilogramCo2e: emission.wellToWheelKilogramCo2e,
-      }
-    }),
-  )
+}
+
+function generateShipmentCreatedEvent(shipmentId: string): ShipmentCreatedEventType {
+  return {
+    event_id: randomUUID(),
+    event_type: "shipment.created",
+    schema_version: 1,
+    occurred_at: new Date().toISOString(),
+    shipment_id: shipmentId,
+  }
 }
 
 function getShipmentCreated(

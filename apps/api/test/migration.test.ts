@@ -37,9 +37,17 @@ function runMigration(direction: "up" | "down", count: number = Infinity): Promi
   })
 }
 
-async function findLastMigrationFileNameOrUndefined(): Promise<string | undefined> {
+// Rolls back the named migration and every migration after it, and returns how many were rolled back.
+async function runMigrationDownThrough(fileNameEnd: string): Promise<number> {
   const allFileName = await getAllMigrationFileName()
-  return allFileName.at(-1)
+  const index = allFileName.findIndex((fileName) => fileName.endsWith(fileNameEnd))
+  if (index === -1) {
+    throw new Error(`No migration file ends with ${fileNameEnd}`)
+  } else {
+    const count = allFileName.length - index
+    await runMigration("down", count)
+    return count
+  }
 }
 
 describe("migrations", () => {
@@ -61,6 +69,7 @@ describe("migrations", () => {
       "leg",
       "location",
       "location_code",
+      "outbox",
       "shipment",
     ])
   })
@@ -70,15 +79,14 @@ describe("migrations", () => {
     expect(await getAllPublicTableName()).toEqual([migrationTable])
 
     await runMigration("up")
-    expect(await getAllPublicTableName()).toHaveLength(8)
+    expect(await getAllPublicTableName()).toHaveLength(9)
   })
 
   it("number the results that already exist per leg by calculated_at when the version column is added", async () => {
-    expect(await findLastMigrationFileNameOrUndefined()).toMatch(/_add-emission-result-version\.sql$/)
-    await runMigration("down", 1)
-    const legId = await createShipmentWithTwoLegAndThreeResult()
+    await runMigrationDownThrough("_add-emission-result-version.sql")
+    const legId = await createShipmentWithTwoLegAndThreeResult("PO-VERSION-BACKFILL", false)
 
-    await runMigration("up", 1)
+    await runMigration("up")
 
     const result = await testDatabase.pool.query<{ leg_id: string; version: number; calculated_at: Date }>(
       `SELECT leg_id, version, calculated_at FROM emission_result ORDER BY leg_id, version`,
@@ -89,14 +97,64 @@ describe("migrations", () => {
     expect(allRowRecalculated[0]!.calculated_at < allRowRecalculated[1]!.calculated_at).toBe(true)
     expect(allRowOnce.map((row) => row.version)).toEqual([1])
   })
+
+  it("mark shipments that existed before the status column as calculated, and new shipments as pending", async () => {
+    await runMigrationDownThrough("_add-shipment-emissions-status.sql")
+    await createShipmentWithTwoLegAndThreeResult("PO-STATUS-BACKFILL")
+
+    await runMigration("up")
+
+    const shipmentNewId = await createRowReturningId(
+      `INSERT INTO shipment (customer_id, reference, direction, weight_kilogram, shipment_date)
+       SELECT customer_id, 'PO-STATUS-NEW', 'outbound', 1000, '2026-12-20' FROM shipment LIMIT 1 RETURNING id`,
+    )
+    const result = await testDatabase.pool.query<{ id: string; reference: string; emissions_status: string }>(
+      `SELECT id, reference, emissions_status FROM shipment WHERE reference LIKE 'PO-STATUS-%' ORDER BY reference`,
+    )
+    expect(result.rows.map((row) => [row.reference, row.emissions_status])).toEqual([
+      ["PO-STATUS-BACKFILL", "calculated"],
+      ["PO-STATUS-NEW", "pending"],
+    ])
+    expect(result.rows[1]!.id).toBe(shipmentNewId)
+  })
+
+  it("mark results that existed before the data quality column as default, and make new results state it", async () => {
+    await runMigrationDownThrough("_add-emission-result-data-quality.sql")
+    const legId = await createShipmentWithTwoLegAndThreeResult("PO-QUALITY-BACKFILL")
+
+    await runMigration("up")
+
+    const result = await testDatabase.pool.query<{ data_quality: string }>(
+      `SELECT data_quality FROM emission_result WHERE leg_id = ANY($1)`,
+      [[legId.recalculated, legId.once]],
+    )
+    expect(result.rows.map((row) => row.data_quality)).toEqual(["default", "default", "default"])
+    await expect(
+      testDatabase.pool.query(
+        `INSERT INTO emission_result (
+           shipment_id, leg_id, version, factor_id, weight_kilogram, distance_kilometre,
+           tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e
+         )
+         SELECT shipment_id, leg_id, version + 1, factor_id, weight_kilogram, distance_kilometre, 1, 2
+         FROM emission_result WHERE leg_id = $1 ORDER BY version DESC LIMIT 1`,
+        [legId.once],
+      ),
+    ).rejects.toMatchObject({ code: "23502", column: "data_quality" })
+  })
 })
 
-async function createShipmentWithTwoLegAndThreeResult(): Promise<{ recalculated: string; once: string }> {
-  const customerId = await createRowReturningId(`INSERT INTO customer (name) VALUES ('Version backfill customer') RETURNING id`)
+// Before the version migration the result rows have no version column; after it, each row states its version.
+async function createShipmentWithTwoLegAndThreeResult(
+  reference: string,
+  isVersionColumnPresent: boolean = true,
+): Promise<{ recalculated: string; once: string }> {
+  const customerId = await createRowReturningId(`INSERT INTO customer (name) VALUES ($1) RETURNING id`, [
+    `Backfill customer for ${reference}`,
+  ])
   const shipmentId = await createRowReturningId(
     `INSERT INTO shipment (customer_id, reference, direction, weight_kilogram, shipment_date)
-     VALUES ($1, 'PO-BACKFILL', 'outbound', 1000, '2026-11-30') RETURNING id`,
-    [customerId],
+     VALUES ($1, $2, 'outbound', 1000, '2026-11-30') RETURNING id`,
+    [customerId, reference],
   )
   const rotterdamId = await getRowId(`SELECT id FROM location WHERE name = 'Rotterdam'`)
   const hamburgId = await getRowId(`SELECT id FROM location WHERE name = 'Hamburg'`)
@@ -105,14 +163,40 @@ async function createShipmentWithTwoLegAndThreeResult(): Promise<{ recalculated:
   const legRecalculatedId = await createRowReturningId(legInsert, [shipmentId, 1, rotterdamId, hamburgId])
   const legOnceId = await createRowReturningId(legInsert, [shipmentId, 2, hamburgId, rotterdamId])
   const factorId = await getRowId(`SELECT id FROM emission_factor WHERE mode = 'sea' ORDER BY valid_from DESC LIMIT 1`)
-  const resultInsert = `INSERT INTO emission_result (
-       shipment_id, leg_id, factor_id, weight_kilogram, distance_kilometre,
-       tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, calculated_at
-     ) VALUES ($1, $2, $3, 1000, 411.3, 3, 4, now() - $4::interval) RETURNING id`
-  await createRowReturningId(resultInsert, [shipmentId, legRecalculatedId, factorId, "1 hour"])
-  await createRowReturningId(resultInsert, [shipmentId, legRecalculatedId, factorId, "2 hour"])
-  await createRowReturningId(resultInsert, [shipmentId, legOnceId, factorId, "0 hour"])
+  const allResult = [
+    { legId: legRecalculatedId, age: "1 hour", version: 2 },
+    { legId: legRecalculatedId, age: "2 hour", version: 1 },
+    { legId: legOnceId, age: "0 hour", version: 1 },
+  ]
+  for (const result of allResult) {
+    await createResultRow(shipmentId, factorId, result, isVersionColumnPresent)
+  }
   return { recalculated: legRecalculatedId, once: legOnceId }
+}
+
+async function createResultRow(
+  shipmentId: string,
+  factorId: string,
+  result: { legId: string; age: string; version: number },
+  isVersionColumnPresent: boolean,
+): Promise<void> {
+  if (isVersionColumnPresent) {
+    await testDatabase.pool.query(
+      `INSERT INTO emission_result (
+         shipment_id, leg_id, version, factor_id, weight_kilogram, distance_kilometre,
+         tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, calculated_at
+       ) VALUES ($1, $2, $5, $3, 1000, 411.3, 3, 4, now() - $4::interval)`,
+      [shipmentId, result.legId, factorId, result.age, result.version],
+    )
+  } else {
+    await testDatabase.pool.query(
+      `INSERT INTO emission_result (
+         shipment_id, leg_id, factor_id, weight_kilogram, distance_kilometre,
+         tank_to_wheel_kilogram_co2e, well_to_wheel_kilogram_co2e, calculated_at
+       ) VALUES ($1, $2, $3, 1000, 411.3, 3, 4, now() - $4::interval)`,
+      [shipmentId, result.legId, factorId, result.age],
+    )
+  }
 }
 
 async function createRowReturningId(sql: string, allParameter: unknown[] = []): Promise<string> {

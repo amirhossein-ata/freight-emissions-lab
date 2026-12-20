@@ -34,16 +34,6 @@ export type LegInsertType = {
   distanceKilometre: number
 }
 
-export type EmissionResultInsertType = {
-  legSequence: number
-  version: number
-  factorId: string
-  weightKilogram: number
-  distanceKilometre: number
-  tankToWheelKilogramCo2e: number
-  wellToWheelKilogramCo2e: number
-}
-
 export type ShipmentInsertType = {
   customerId: string
   reference: string
@@ -137,38 +127,6 @@ export async function createAllLegRow(
     .returning(["id", "sequence"])
     .execute()
   return new Map(allRow.map((row) => [row.sequence, row.id]))
-}
-
-export async function createAllEmissionResultRow(
-  database: Kysely<DatabaseType>,
-  shipmentId: string,
-  legIdBySequence: Map<number, string>,
-  allResult: EmissionResultInsertType[],
-): Promise<void> {
-  await database
-    .insertInto("emission_result")
-    .values(
-      allResult.map((result) => ({
-        shipment_id: shipmentId,
-        leg_id: getLegId(legIdBySequence, result.legSequence),
-        version: result.version,
-        factor_id: result.factorId,
-        weight_kilogram: result.weightKilogram,
-        distance_kilometre: result.distanceKilometre,
-        tank_to_wheel_kilogram_co2e: result.tankToWheelKilogramCo2e,
-        well_to_wheel_kilogram_co2e: result.wellToWheelKilogramCo2e,
-      })),
-    )
-    .execute()
-}
-
-function getLegId(legIdBySequence: Map<number, string>, sequence: number): string {
-  const legId = legIdBySequence.get(sequence)
-  if (legId === undefined) {
-    throw new Error(`No leg was created with sequence ${sequence}`)
-  } else {
-    return legId
-  }
 }
 
 // Shared by the POST and the GET of one shipment.
